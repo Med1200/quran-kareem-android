@@ -1,0 +1,184 @@
+package com.quran.labs.androidquran.extra.feature.linebyline.ui
+
+import android.content.res.Configuration
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.platform.LocalConfiguration
+import com.quran.data.source.PageContentType
+import com.quran.labs.androidquran.extra.feature.linebyline.model.PageInfo
+import com.quran.labs.androidquran.extra.feature.linebyline.model.SidelinesPosition
+import java.text.NumberFormat
+import kotlin.math.ln1p
+import kotlin.math.min
+
+@Composable
+fun QuranPageWrapper(
+  pageInfo: PageInfo,
+  pageContentType: PageContentType,
+  dualScreenMode: Boolean,
+  suraHeaderBitmap: ImageBitmap,
+  ayahNumberFormatter: NumberFormat,
+  onClick: () -> Unit,
+  onPagePositioned: (Float, Float, Int, Int) -> Unit,
+  onSelectionStart: (Float, Float) -> Unit,
+  onSelectionModified: (Float, Float) -> Unit,
+  onSelectionEnd: () -> Unit
+) {
+  val displaySettings = pageInfo.displaySettings
+
+  val originalTextBrightness = displaySettings.textBrightness.toFloat()
+  val backgroundBrightness = displaySettings.nightModeBackgroundBrightness
+  // avoid damaging the looks of the Quran page
+  val adjustedBrightness = (50 * ln1p(backgroundBrightness.toDouble()) + originalTextBrightness).toInt()
+  val textBrightness = min(adjustedBrightness.toFloat(), 255f)
+
+  val displayInfo = pageInfo.displayText
+  val showHeaderFooter = displaySettings.showHeaderFooter
+
+  val orientation = LocalConfiguration.current.orientation
+  val isScrollable = (!dualScreenMode && orientation == Configuration.ORIENTATION_LANDSCAPE)
+
+  val isNightMode = displaySettings.isNightMode
+  val overlayColor = if (isNightMode) {
+    Color(0xD1, 0xD5, 0xDB)
+  } else {
+    Color(0x1F, 0x23, 0x28)
+  }
+
+  val (headerColor, ringColor, innerColor, textColor) =
+    if (isNightMode) {
+      listOf(
+        Color(0xE5, 0xE7, 0xEB),
+        Color(0x5E, 0xE5, 0xA3),
+        Color(0x15, 0x2B, 0x21),
+        Color(0xF3, 0xF4, 0xF6)
+      )
+    } else {
+      listOf(
+        Color(0x14, 0x18, 0x1F),
+        Color(0x16, 0x80, 0x53),
+        Color(0xE8, 0xFA, 0xF0),
+        Color(0x0D, 0x4F, 0x34)
+      )
+    }
+
+  val ratio = (pageContentType as PageContentType.Line).ratio
+  val lineHeight = pageContentType.lineHeight
+  val lineColor = if (displaySettings.isNightMode) {
+    Color.White.copy(alpha = textBrightness / 255f)
+  } else {
+    Color.Black
+  }
+  val colorFilter = ColorFilter.tint(lineColor)
+
+  QuranPage(
+    pageInfo,
+    pageContentType,
+    isScrollable,
+    headerComposable = {
+      if (showHeaderFooter) {
+        QuranHeaderFooter(
+          displayInfo.suraText,
+          displayInfo.juzAreaText,
+          overlayColor,
+          modifier = Modifier
+        )
+      } else {
+        Spacer(modifier = Modifier)
+      }
+    },
+    footerComposable = {
+      if (showHeaderFooter) {
+        val (leftText, rightText) = if (pageInfo.page % 2 == 0) {
+          displayInfo.localizedPageText to ""
+        } else {
+          "" to displayInfo.localizedPageText
+        }
+
+        QuranHeaderFooter(
+          leftText,
+          rightText,
+          overlayColor,
+          modifier = Modifier
+        )
+      } else {
+        Spacer(modifier = Modifier)
+      }
+    },
+    quranLineComposable = {
+      QuranLine(
+        image = it.lineImage,
+        lineId = it.lineId,
+        ratio,
+        colorFilter = colorFilter,
+        displaySettings.showLineDividers && shouldShowLineFor(pageInfo.page, it.lineId),
+        lineColor
+      )
+    },
+    suraHeaderComposable = {
+      SuraHeader(
+        image = suraHeaderBitmap,
+        lineId = it.lineId,
+        centerX = it.centerX,
+        centerY = it.centerY,
+        tint = headerColor,
+        lineRatio = ratio,
+        isNightMode = isNightMode
+      )
+    },
+    ayahMarkerInfoComposable = {
+      AyahMarker(
+        lineId = it.lineId,
+        centerX = it.centerX,
+        centerY = it.centerY,
+        ringColor = ringColor,
+        innerColor = innerColor,
+        text = ayahNumberFormatter.format(it.ayah),
+        // was 0.0375f for sub-100 ayat, but breaks ayah 77/78/87/88
+        // note that, sometimes, this breaks the second time the activity is loaded
+        textWidthRatio = if (it.ayah > 100) 0.03f else 0.0370f,
+        textColor = textColor
+      )
+    },
+    highlightComposable = { highlight, color ->
+      Highlight(
+        lineId = highlight.lineId,
+        left = highlight.left,
+        right = highlight.right,
+        color = color,
+        lineRatio = ratio
+      )
+    },
+    sidelinesComposable = {
+      Sidelines(
+        pageInfo.sidelines,
+        lineHeight,
+        colorFilter = colorFilter,
+        if (pageInfo.page % 2 == 0) SidelinesPosition.RIGHT else SidelinesPosition.LEFT
+      )
+    },
+    onPagePositioned,
+    onSelectionStart,
+    onSelectionModified,
+    onSelectionEnd,
+    modifier = Modifier.clickable(
+      interactionSource = remember { MutableInteractionSource() },
+      indication = null
+    ) {
+      onClick()
+    },
+    isNightMode,
+    nightModeBackgroundBrightness = backgroundBrightness
+  )
+}
+
+private fun shouldShowLineFor(page: Int, line: Int): Boolean {
+  return page > 3 && line > 0
+}

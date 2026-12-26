@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <color name="toolbar">#FF141619</color>
+  <color name="toolbar_text">#FFF3F4F6</color>
+  <color name="toolbar_icon_tint">#FFF3F4F6</color>
+  <color name="toolbar_secondary_text">#FF9CA3AF</color>
+
+  <color name="surface">#FF111315</color>
+  <color name="mushaf_page_surface">#FF141619</color>
+  <color name="card_surface">#FF1C1F24</color>
+  <color name="pill_surface">#FF152B21</color>
+  <color name="pill_stroke">#FF26533E</color>
+  <color name="mint_glow_primary">#FF5CE19E</color>
+  <color name="mint_glow_halo">#445CE19E</color>
+  <color name="mint_border">#FF34D399</color>
+  <color name="mint_soft_bg">#FF0A3625</color>
+  <color name="charcoal_cta">#FFF3F4F6</color>
+
+  <color name="accent_navy_gold">#FF5CE19E</color>
+  <color name="header_background">#FF152B21</color>
+  <color name="header_text_color">#FFE5E7EB</color>
+  <color name="sura_number_color">#FFE5E7EB</color>
+  <color name="secondary_dark_background">#FF1C1F24</color>
+  <color name="ripple_dark">#26FFFFFF</color>
+  <color name="title_color">#FFF9FAFB</color>
+  <color name="sura_details_color">#FF9CA3AF</color>
+  <color name="panel_background_color">#FF1A1D21</color>
+  <color name="icon_tint">#FFF3F4F6</color>
+  <color name="download_button_background">#FF0A3625</color>
+  <color name="overlay_panel">#F51A1D21</color>
+
+  <color name="default_text">#FFF3F4F6</color>
+  <color name="text_primary">#FFF3F4F6</color>
+  <color name="text_hint_color">#FF9CA3AF</color>
+  <color name="page_background">#FF141619</color>
+  <color name="nav_status_bar_colors">#FF141619</color>
+  <color name="transparent_actionbar_color">#F2141619</color>
+  <color name="translation_divider_color">#FF264738</color>
+  <color name="translation_text_color">#FFF3F4F6</color>
+  <color name="translation_hdr_color">#FF9CA3AF</color>
+  <color name="translation_verse_text_color">#FF9CA3AF</color>
+  <color name="panel_label">#FFF3F4F6</color>
+  <color name="indicator_color">#FFF3F4F6</color>
+  <color name="overlay_text_color">#FFD1D5DB</color>
+  <color name="disabled_color">#FF4B5563</color>
+</resources>

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="madani_title">مصحف المدينة السالفة</string>
+  <string name="madani_description">مصحف المدينة الطبعة من عام ١٤٠٥ من مجمع الملك فهد لطباعة المصحف الشريف</string>
+  <string name="new_madani_title">مصحف المدينة (١٤٢١)</string>
+  <string name="new_madani_description">مصحف المدينة الطبعة من عام ١٤٢١ من مجمع الملك فهد لطباعة المصحف الشريف</string>
+  <string name="newer_new_madani_title">مصحف المدينة (١٤٤٠)</string>
+  <string name="newer_new_madani_description">مصحف المدينة الطبعة من عام ١٤٤٠ من مجمع الملك فهد لطباعة المصحف الشريف</string>
+  <string name="newer_new_madani_lines_title">مصحف المدينة (١٤٣٩) - ملائم للشاشات الأطول</string>
+  <string name="newer_new_madani_lines_description">مصحف المدينة الطبعة من عام ١٤٣٩ من مجمع الملك فهد لطباعة المصحف الشريف</string>
+  <string name="madani_1441_lines_title">مصحف المدينة (١٤٤١) - ملائم للشاشات الأطول</string>
+  <string name="madani_1441_lines_description">مصحف المدينة الطبعة من عام ١٤٤١ من مجمع الملك فهد لطباعة المصحف الشريف</string>
+  <string name="shemerly_title">مصحف الشمرلي</string>
+  <string name="shemerly_description">المصحف الشريف طبعة الشمرلي المنتشرة بكثرة في مصر وبعض البلدان العربية.</string>
+  <string name="tajweed_title">مصحف التجويد</string>
+  <string name="tajweed_description">مصحف التجويد.</string>
+  <string name="kfgqpc_hafs_title">مصحف مجمع الملك فهد — رواية حفص (نصّي حديث)</string>
+  <string name="kfgqpc_hafs_description">النسخة الرقمية الحديثة برواية حفص عن عاصم بخط الشيخ عثمان طه من مجمع الملك فهد لطباعة المصحف الشريف، يعمل بدون إنترنت بدقة فائقة.</string>
+  <string name="kfgqpc_warsh_title">مصحف مجمع الملك فهد — رواية ورش عن نافع</string>
+  <string name="kfgqpc_warsh_description">النسخة الرقمية المعتمدة برواية ورش عن نافع بخط الشيخ عثمان طه من مجمع الملك فهد لطباعة المصحف الشريف، يعمل بدون إنترنت.</string>
+  <string name="kfgqpc_qaloon_title">مصحف مجمع الملك فهد — رواية قالون عن نافع</string>
+  <string name="kfgqpc_qaloon_description">النسخة الرقمية المعتمدة برواية قالون عن نافع بخط الشيخ عثمان طه من مجمع الملك فهد لطباعة المصحف الشريف، يعمل بدون إنترنت.</string>
+  <string name="kfgqpc_shouba_title">مصحف مجمع الملك فهد — رواية شعبة عن عاصم</string>
+  <string name="kfgqpc_shouba_description">النسخة الرقمية المعتمدة برواية شعبة عن عاصم بخط الشيخ عثمان طه من مجمع الملك فهد لطباعة المصحف الشريف، يعمل بدون إنترنت.</string>
+  <string name="kfgqpc_doori_title">مصحف مجمع الملك فهد — رواية الدوري عن أبي عمرو</string>
+  <string name="kfgqpc_doori_description">النسخة الرقمية المعتمدة برواية الدوري عن أبي عمرو بخط الشيخ عثمان طه من مجمع الملك فهد لطباعة المصحف الشريف، يعمل بدون إنترنت.</string>
+  <string name="kfgqpc_soosi_title">مصحف مجمع الملك فهد — رواية السوسي عن أبي عمرو</string>
+  <string name="kfgqpc_soosi_description">النسخة الرقمية المعتمدة برواية السوسي عن أبي عمرو بخط الشيخ عثمان طه من مجمع الملك فهد لطباعة المصحف الشريف، يعمل بدون إنترنت.</string>
+  <string name="kfgqpc_bazzi_title">مصحف مجمع الملك فهد — رواية البزي عن ابن كثير</string>
+  <string name="kfgqpc_bazzi_description">النسخة الرقمية المعتمدة برواية البزي عن ابن كثير بخط الشيخ عثمان طه من مجمع الملك فهد لطباعة المصحف الشريف، يعمل بدون إنترنت.</string>
+  <string name="kfgqpc_qumbul_title">مصحف مجمع الملك فهد — رواية قنبل عن ابن كثير</string>
+  <string name="kfgqpc_qumbul_description">النسخة الرقمية المعتمدة برواية قنبل عن ابن كثير بخط الشيخ عثمان طه من مجمع الملك فهد لطباعة المصحف الشريف، يعمل بدون إنترنت.</string>
+</resources>
