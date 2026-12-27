@@ -482,9 +482,18 @@ class AudioService : Service(), Player.Listener {
 
     val localAudioQueue = audioQueue
     val localPlayer = player
+    val localAudioRequest = audioRequest
+
+    if (playerOverride) {
+      if (currentWord != null) {
+        currentWord = null
+        notifyAyahChanged()
+      }
+      return
+    }
 
     val sura = localAudioQueue?.getCurrentSura()
-    if (localPlayer != null && localAudioQueue != null && sura == gaplessSura) {
+    if (localPlayer != null && localAudioQueue != null && localAudioRequest?.isGapless() == true && sura == gaplessSura) {
       val ayah = localAudioQueue.getCurrentAyah()
       val maxAyahs = quranInfo.getNumberOfAyahs(sura)
 
@@ -574,11 +583,11 @@ class AudioService : Service(), Player.Listener {
       }
 
       // handle word by word tracking if enabled
-      val localAudioRequest = audioRequest
       var nextUpdateDelay: Long? = null
 
-      if (localAudioRequest?.wordHighlighting == true) {
+      if (localAudioRequest.wordHighlighting) {
         val wordTimings = gaplessSuraData.wordTimings[updatedAyah]
+        val speed = localAudioRequest.playbackSpeed.coerceAtLeast(0.25f)
         if (wordTimings != null && wordTimings.isNotEmpty()) {
           // Exact millisecond word timings from schema v2 audio database
           val updatedWordIndex = wordTimings.indexOfLast { it.startTime <= pos }
@@ -590,8 +599,8 @@ class AudioService : Service(), Player.Listener {
 
           if (nextWordIndex < wordTimings.size) {
             val timeDelta = wordTimings[nextWordIndex].startTime - localPlayer.currentPosition
-            val t = timeDelta.coerceIn(50, 10000)
-            val tAccountingForSpeed = t / localAudioRequest.playbackSpeed
+            val t = timeDelta.coerceIn(40, 10000)
+            val tAccountingForSpeed = t / speed
             nextUpdateDelay = tAccountingForSpeed.toLong()
           }
 
@@ -601,23 +610,35 @@ class AudioService : Service(), Player.Listener {
             null
           }
         } else {
-          // Character-weighted word-by-word progression fallback for v1 gapless databases
+          // Tajweed-weighted word-by-word progression fallback for v1 gapless databases
           val ayahStart = gaplessSuraData.ayahTimings[updatedAyah]
-          val rawAyahEnd = if (updatedAyah < maxAyahs) {
-            gaplessSuraData.ayahTimings[updatedAyah + 1]
+          if (pos < ayahStart) {
+            // Still reciting Basmalah before Ayah 1; wake up right when Ayah 1 starts
+            currentWord = null
+            val delta = (ayahStart - pos).coerceIn(40L, 10000L)
+            nextUpdateDelay = (delta / speed).toLong()
           } else {
-            val endMarker = gaplessSuraData.ayahTimings[999]
-            if (endMarker > ayahStart) endMarker else localPlayer.duration
+            val rawAyahEnd = if (updatedAyah < maxAyahs) {
+              gaplessSuraData.ayahTimings[updatedAyah + 1]
+            } else {
+              val endMarker = gaplessSuraData.ayahTimings[999]
+              if (endMarker > ayahStart) endMarker else localPlayer.duration
+            }
+            if (rawAyahEnd > ayahStart) {
+              val (wordIdx, delayMs) = computeWeightedWordProgress(
+                sura = sura,
+                ayah = updatedAyah,
+                elapsedMs = pos - ayahStart,
+                durationMs = rawAyahEnd - ayahStart,
+                playbackSpeed = speed
+              )
+              currentWord = wordIdx
+              nextUpdateDelay = delayMs
+            } else {
+              // Duration not yet known on final ayah while streaming; retry shortly
+              nextUpdateDelay = 150L
+            }
           }
-          val (wordIdx, delayMs) = computeWeightedWordProgress(
-            sura = sura,
-            ayah = updatedAyah,
-            elapsedMs = pos - ayahStart,
-            durationMs = rawAyahEnd - ayahStart,
-            playbackSpeed = localAudioRequest.playbackSpeed
-          )
-          currentWord = wordIdx
-          nextUpdateDelay = delayMs
         }
       } else {
         // word highlighting disabled, clear current word
@@ -647,8 +668,15 @@ class AudioService : Service(), Player.Listener {
       }
       // if we're on the last ayah, don't do anything - let the file
       // complete on its own to avoid getCurrentPosition() bugs.
-    } else if (localPlayer != null && localAudioQueue != null && audioRequest?.isGapless() == false && audioRequest?.wordHighlighting == true) {
-      // Character-weighted word-by-word progression for gapped (per-ayah) Qaris
+    } else if (localPlayer != null && localAudioQueue != null && localAudioRequest?.isGapless() == false && localAudioRequest.wordHighlighting) {
+      // Tajweed-weighted word-by-word progression for gapped (per-ayah) Qaris
+      if (localAudioQueue.isPlayingBasmallah()) {
+        if (currentWord != null) {
+          currentWord = null
+          notifyAyahChanged()
+        }
+        return
+      }
       val gappedSura = localAudioQueue.getCurrentSura()
       val gappedAyah = localAudioQueue.getCurrentAyah()
       val duration = localPlayer.duration
@@ -659,7 +687,7 @@ class AudioService : Service(), Player.Listener {
           ayah = gappedAyah,
           elapsedMs = pos,
           durationMs = duration,
-          playbackSpeed = audioRequest?.playbackSpeed ?: 1f
+          playbackSpeed = localAudioRequest.playbackSpeed
         )
         val prevWord = currentWord
         currentWord = wordIdx
@@ -670,7 +698,8 @@ class AudioService : Service(), Player.Listener {
           serviceHandler.removeMessages(MSG_UPDATE_AUDIO_POS)
           serviceHandler.sendEmptyMessageDelayed(MSG_UPDATE_AUDIO_POS, delayMs)
         }
-      } else if (localPlayer.isPlaying) {
+      } else if (state == State.Playing || state == State.Preparing) {
+        // Keep polling while buffering or waiting for duration to resolve
         serviceHandler.removeMessages(MSG_UPDATE_AUDIO_POS)
         serviceHandler.sendEmptyMessageDelayed(MSG_UPDATE_AUDIO_POS, 150)
       }
@@ -689,7 +718,12 @@ class AudioService : Service(), Player.Listener {
     val wordCount = weights?.size ?: if (wordCountSura == sura) suraWordCounts.get(ayah, 0) else 0
     if (wordCount <= 0) return null to null
 
-    val fraction = (elapsedMs.toDouble() / durationMs.toDouble()).coerceIn(0.0, 0.9999)
+    // Account for natural brief lead-in and trailing breath/silence in recitation clips
+    val leadInMs = minOf(120L, (durationMs * 0.03).toLong())
+    val trailOutMs = minOf(320L, (durationMs * 0.07).toLong())
+    val effectiveDuration = (durationMs - leadInMs - trailOutMs).coerceAtLeast(durationMs / 2)
+    val effectiveElapsed = (elapsedMs - leadInMs).coerceIn(0L, effectiveDuration)
+    val fraction = (effectiveElapsed.toDouble() / effectiveDuration.toDouble()).coerceIn(0.0, 0.9999)
     val speed = playbackSpeed.coerceAtLeast(0.25f)
 
     if (weights != null && weights.size == wordCount) {
@@ -703,8 +737,8 @@ class AudioService : Service(), Player.Listener {
           if (targetWeight < accum || i == wordCount - 1) {
             val wordNum = i + 1
             val nextDelay = if (wordNum < wordCount) {
-              val nextStartMs = ((accum / totalWeight) * durationMs).toLong()
-              val delta = (nextStartMs - elapsedMs).coerceIn(50L, 10000L)
+              val nextStartMs = leadInMs + ((accum / totalWeight) * effectiveDuration).toLong()
+              val delta = (nextStartMs - elapsedMs).coerceIn(40L, 10000L)
               (delta / speed).toLong()
             } else {
               null
@@ -717,8 +751,8 @@ class AudioService : Service(), Player.Listener {
 
     val wordNum = ((fraction * wordCount).toInt() + 1).coerceIn(1, wordCount)
     val nextDelay = if (wordNum < wordCount) {
-      val nextStartMs = (wordNum.toLong() * durationMs) / wordCount
-      val delta = (nextStartMs - elapsedMs).coerceIn(50L, 10000L)
+      val nextStartMs = leadInMs + (wordNum.toLong() * effectiveDuration) / wordCount
+      val delta = (nextStartMs - elapsedMs).coerceIn(40L, 10000L)
       (delta / speed).toLong()
     } else {
       null
@@ -977,7 +1011,7 @@ class AudioService : Service(), Player.Listener {
     if ((audioRequest?.isGapless() == true || audioRequest?.wordHighlighting == true) && !playerOverride) {
       Timber.d("configAndStartExoPlayer: restarting position updates")
       serviceHandler.removeMessages(MSG_UPDATE_AUDIO_POS)
-      serviceHandler.sendEmptyMessageDelayed(MSG_UPDATE_AUDIO_POS, 100)
+      serviceHandler.sendEmptyMessageDelayed(MSG_UPDATE_AUDIO_POS, 40)
     }
   }
 
@@ -1014,13 +1048,17 @@ class AudioService : Service(), Player.Listener {
             val timings = updateGaplessData(dbPath, localAudioQueue.getCurrentSura())
             playAudio(playRepeatSeparator, timings)
           }
-        } else if (localAudioRequest.wordHighlighting) {
-          scope.launch {
-            ensureSuraWordCounts(localAudioQueue.getCurrentSura())
+        } else {
+          gaplessSura = 0
+          gaplessSuraData = SuraTimings.EMPTY
+          if (localAudioRequest.wordHighlighting) {
+            scope.launch {
+              ensureSuraWordCounts(localAudioQueue.getCurrentSura())
+              playAudio(playRepeatSeparator, null)
+            }
+          } else {
             playAudio(playRepeatSeparator, null)
           }
-        } else {
-          playAudio(playRepeatSeparator, null)
         }
       }
     }
@@ -1203,6 +1241,15 @@ class AudioService : Service(), Player.Listener {
       state = State.Paused
       updateAudioPlaybackStatus()
     }
+
+    if (isPlaying) {
+      if ((audioRequest?.isGapless() == true || audioRequest?.wordHighlighting == true) && !playerOverride) {
+        serviceHandler.removeMessages(MSG_UPDATE_AUDIO_POS)
+        serviceHandler.sendEmptyMessageDelayed(MSG_UPDATE_AUDIO_POS, 40)
+      }
+    } else {
+      serviceHandler.removeMessages(MSG_UPDATE_AUDIO_POS)
+    }
   }
 
   private fun onSeekCompleted() {
@@ -1213,9 +1260,11 @@ class AudioService : Service(), Player.Listener {
     if (!player.isPlaying) {
       player.play()
     }
+    currentWord = null
     updateAudioPlaybackStatus()
     Timber.d("onSeekComplete: restarting position updates")
-    serviceHandler.sendEmptyMessageDelayed(MSG_UPDATE_AUDIO_POS, 200)
+    serviceHandler.removeMessages(MSG_UPDATE_AUDIO_POS)
+    serviceHandler.sendEmptyMessageDelayed(MSG_UPDATE_AUDIO_POS, 40)
   }
 
   private fun onPlayerBuffering() {
