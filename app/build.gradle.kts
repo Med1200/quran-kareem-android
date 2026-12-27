@@ -101,6 +101,8 @@ android {
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard.cfg")
       if (hasReleaseSigning) {
         signingConfig = signingConfigs.getByName("release")
+      } else if (project.hasProperty("useDebugSigningForRelease")) {
+        signingConfig = signingConfigs.getByName("debug")
       }
     }
   }

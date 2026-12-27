@@ -7,17 +7,13 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag name (e.g. v1.0.0.0-debug)'
+        description: 'Release tag name (e.g. v1.0.0.0)'
         required: false
-        default: 'v1.0.0.0-debug'
+        default: 'v1.0.0.0'
       title:
         description: 'Release title'
         required: false
-        default: 'Quran Kareem Android v1.0.0.0 (Debug APK)'
-      artifact_run_id:
-        description: 'Optional workflow run ID to reuse its latest-apk artifact instead of rebuilding'
-        required: false
-        default: ''
+        default: 'Quran Kareem Android v1.0.0.0 (Release APK)'
 
 permissions:
   contents: write
@@ -29,40 +25,48 @@ concurrency:
 
 jobs:
   release:
-    name: Build and Publish APK Release
+    name: Build and Publish Release APK
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Download existing APK artifact
-        if: ${{ inputs.artifact_run_id != '' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RUN_ID: ${{ inputs.artifact_run_id }}
-        run: |
-          mkdir -p dist
-          gh run download "$RUN_ID" -R "${{ github.repository }}" -n latest-apk -D dist
-          ls -lh dist/app-madani-debug.apk
-
       - name: Setup JDK
-        if: ${{ inputs.artifact_run_id == '' }}
         uses: actions/setup-java@v6
         with:
           distribution: zulu
           java-version-file: .github/workflows/.java-version
 
       - name: Setup Gradle
-        if: ${{ inputs.artifact_run_id == '' }}
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Build Debug APK
-        if: ${{ inputs.artifact_run_id == '' }}
+      - name: Build Release APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          ./gradlew assembleMadaniDebug
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            ./gradlew assembleMadaniRelease \
+              -PdisableFirebase \
+              -PSTORE_FILE="$RUNNER_TEMP/release.keystore" \
+              -PSTORE_PASSWORD="$STORE_PASSWORD" \
+              -PKEY_ALIAS="$KEY_ALIAS" \
+              -PKEY_PASSWORD="$KEY_PASSWORD"
+            SIGNING_MODE="Release Keystore"
+          else
+            ./gradlew assembleMadaniRelease \
+              -PdisableFirebase \
+              -PuseDebugSigningForRelease
+            SIGNING_MODE="Debug Signing Key (installable release build)"
+          fi
+
           mkdir -p dist
-          cp app/build/outputs/apk/madani/debug/app-madani-debug.apk dist/app-madani-debug.apk
-          ls -lh dist/app-madani-debug.apk
+          cp app/build/outputs/apk/madani/release/app-madani-release.apk dist/app-madani-release.apk
+          ls -lh dist/app-madani-release.apk
+          echo "SIGNING_MODE=$SIGNING_MODE" >> "$GITHUB_ENV"
 
       - name: Publish GitHub Release
         env:
@@ -76,26 +80,27 @@ jobs:
             TAG="$REF_NAME"
             TITLE="Quran Kareem Android $TAG"
           else
-            TAG="${INPUT_TAG:-v1.0.0.0-debug}"
-            TITLE="${INPUT_TITLE:-Quran Kareem Android $TAG (Debug APK)}"
+            TAG="${INPUT_TAG:-v1.0.0.0}"
+            TITLE="${INPUT_TITLE:-Quran Kareem Android $TAG (Release APK)}"
           fi
 
-          APK="dist/app-madani-debug.apk"
+          APK="dist/app-madani-release.apk"
           SHA256=$(sha256sum "$APK" | awk '{print $1}')
           SIZE=$(du -h "$APK" | awk '{print $1}')
 
           cat > release_notes.md <<EOF
-          إصدار من تطبيق **القرآن الكريم للأندرويد (Quran Kareem Android)** بصيغة APK (نسخة Debug).
+          إصدار من تطبيق **القرآن الكريم للأندرويد (Quran Kareem Android)** بصيغة Release APK (بدون أدوات التطوير أو أيقونة Leaks).
 
           ### تفاصيل الملف
-          - **الملف:** \`app-madani-debug.apk\`
-          - **اسم الحزمة (Package):** \`com.quran2.debug\`
+          - **الملف:** \`app-madani-release.apk\`
+          - **اسم الحزمة (Package):** \`com.quran2\`
           - **الإصدار:** \`$TAG\`
           - **الحجم:** \`$SIZE\`
+          - **التوقيع:** \`$SIGNING_MODE\`
           - **SHA-256:** \`$SHA256\`
 
           ### البناء
-          تم الإنشاء تلقائياً عبر GitHub Actions (\`./gradlew assembleMadaniDebug\`).
+          تم الإنشاء تلقائياً عبر GitHub Actions (\`./gradlew assembleMadaniRelease -PdisableFirebase\`).
           EOF
 
           if gh release view "$TAG" -R "${{ github.repository }}" >/dev/null 2>&1; then
