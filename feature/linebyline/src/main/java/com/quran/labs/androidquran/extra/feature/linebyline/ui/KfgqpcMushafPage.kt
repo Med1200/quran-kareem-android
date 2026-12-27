@@ -144,8 +144,9 @@ fun KfgqpcMushafPage(
   val textColor = if (isNightMode) Color.White.copy(alpha = textAlpha) else Color(0xFF111827)
   val headerFooterColor = if (isNightMode) Color(0xFFD1D5DB) else Color(0xFF1F2328)
   val allahRedColor = if (isNightMode) Color(0xFFF87171) else Color(0xFFDC2626)
-  val activeWordGreen = if (isNightMode) Color(0xFF5EE5A3) else Color(0xFF16A34A)
-  val activeAyahBg = if (isNightMode) Color(0x225EE5A3) else Color(0x1816A34A)
+  val activeWordGreen = if (isNightMode) Color(0xFF5EE5A3) else Color(0xFF15803D)
+  val activeWordBg = if (isNightMode) Color(0x455EE5A3) else Color(0x3616A34A)
+  val activeAyahBg = if (isNightMode) Color(0x185EE5A3) else Color(0x1216A34A)
   val selectedAyahBg = if (isNightMode) Color(0x455EE5A3) else Color(0x3D6BA38A)
   val bookmarkedAyahBg = if (isNightMode) Color(0x2628C77E) else Color(0x1C1FA868)
 
@@ -222,6 +223,7 @@ fun KfgqpcMushafPage(
         bookmarkedAyahs = bookmarkedAyahs,
         allahRedColor = allahRedColor,
         activeWordGreen = activeWordGreen,
+        activeWordBg = activeWordBg,
         activeAyahBg = activeAyahBg,
         selectedAyahBg = selectedAyahBg,
         bookmarkedAyahBg = bookmarkedAyahBg
@@ -619,6 +621,7 @@ private fun buildVersesAnnotated(
   bookmarkedAyahs: Set<SuraAyah>,
   allahRedColor: Color,
   activeWordGreen: Color,
+  activeWordBg: Color,
   activeAyahBg: Color,
   selectedAyahBg: Color,
   bookmarkedAyahBg: Color
@@ -652,7 +655,27 @@ private fun buildVersesAnnotated(
         addStyle(SpanStyle(background = bgColor), verseStart, verseEnd)
       }
 
-      // Scan words once: apply green to active audio word, and ALWAYS fixed red to Allah/Lillah/Allahumma
+      // Compute verse word count when playing so Qira'at with +/-1 word stay smoothly clamped
+      val targetWord = if (isPlayingAyah && activeAudioWord != null && activeAudioWord > 0) {
+        var totalWords = 0
+        var k = 0
+        val len = text.length
+        while (k < len) {
+          while (k < len && (text[k].isWhitespace() || text[k] == '\u00A0')) k++
+          val s = k
+          while (k < len && !text[k].isWhitespace() && text[k] != '\u00A0') k++
+          if (k > s) {
+            val stripped = KFGQPC_DIACRITICS.replace(text.substring(s, k), "")
+            val isMark = stripped.all { it.isDigit() || it in '\u0660'..'\u0669' || it == '۝' }
+            if (!isMark) totalWords++
+          }
+        }
+        if (totalWords > 0) activeAudioWord.coerceIn(1, totalWords) else null
+      } else {
+        null
+      }
+
+      // Scan words once: highlight active word clearly, while keeping fixed red for Lafz al-Jalalah
       var wordIdx = 0
       var i = 0
       val n = text.length
@@ -673,11 +696,20 @@ private fun buildVersesAnnotated(
             val markerStart = (absStart - 1).coerceAtLeast(verseStart)
             addStringAnnotation(TAG_MARKER, ayahTag, markerStart, absEnd)
           }
+          val isActiveWord = targetWord != null && !isNumberOrMark && wordIdx == targetWord
           if (isAllahWord(tok)) {
-            // Fixed red ALWAYS wins for Lafz al-Jalalah
-            addStyle(SpanStyle(color = allahRedColor), absStart, absEnd)
-          } else if (isPlayingAyah && activeAudioWord != null && !isNumberOrMark && wordIdx == activeAudioWord) {
-            addStyle(SpanStyle(color = activeWordGreen), absStart, absEnd)
+            // Fixed red ALWAYS wins for Lafz al-Jalalah; add active background when currently recited
+            addStyle(
+              if (isActiveWord) {
+                SpanStyle(color = allahRedColor, background = activeWordBg)
+              } else {
+                SpanStyle(color = allahRedColor)
+              },
+              absStart,
+              absEnd
+            )
+          } else if (isActiveWord) {
+            addStyle(SpanStyle(color = activeWordGreen, background = activeWordBg), absStart, absEnd)
           }
         }
       }
