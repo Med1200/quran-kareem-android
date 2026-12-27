@@ -7,13 +7,18 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag name (e.g. v1.0.0.0)'
+        description: 'Release tag name (e.g. v1.0.0.1)'
         required: false
-        default: 'v1.0.0.0'
+        default: 'v1.0.0.1'
       title:
         description: 'Release title'
         required: false
-        default: 'Quran Kareem Android v1.0.0.0 (Release APK)'
+        default: 'Quran Kareem Android v1.0.0.1 (Release AAB + APK)'
+      require_release_signing:
+        description: 'Fail the build if Google Play release signing secrets are missing'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -25,7 +30,7 @@ concurrency:
 
 jobs:
   release:
-    name: Build and Publish Release APK
+    name: Build and Publish Release AAB + APK
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -40,33 +45,53 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Build Release APK
+      - name: Build Release AAB and APK
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          REQUIRE_RELEASE_SIGNING: ${{ inputs.require_release_signing }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
-            ./gradlew assembleMadaniRelease \
+            echo "$KEYSTORE_BASE64" | tr -d '\r\n' | base64 -d > "$RUNNER_TEMP/release.keystore"
+            ./gradlew assembleMadaniRelease bundleMadaniRelease \
               -PdisableFirebase \
               -PSTORE_FILE="$RUNNER_TEMP/release.keystore" \
               -PSTORE_PASSWORD="$STORE_PASSWORD" \
               -PKEY_ALIAS="$KEY_ALIAS" \
               -PKEY_PASSWORD="$KEY_PASSWORD"
-            SIGNING_MODE="Release Keystore"
+            SIGNING_MODE="Google Play Release Keystore"
           else
-            ./gradlew assembleMadaniRelease \
+            if [ "$REQUIRE_RELEASE_SIGNING" = "true" ]; then
+              echo "::error::Missing required Google Play signing secrets (KEYSTORE_BASE64, STORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD)."
+              exit 1
+            fi
+            ./gradlew assembleMadaniRelease bundleMadaniRelease \
               -PdisableFirebase \
               -PuseDebugSigningForRelease
-            SIGNING_MODE="Debug Signing Key (installable release build)"
+            SIGNING_MODE="Debug Signing Key (NOT for Google Play upload — add KEYSTORE_BASE64/STORE_PASSWORD/KEY_ALIAS/KEY_PASSWORD secrets)"
           fi
 
           mkdir -p dist
           cp app/build/outputs/apk/madani/release/app-madani-release.apk dist/app-madani-release.apk
-          ls -lh dist/app-madani-release.apk
+          cp app/build/outputs/bundle/madaniRelease/app-madani-release.aab dist/app-madani-release.aab
+          ls -lh dist/app-madani-release.apk dist/app-madani-release.aab
+
+          CERT_SHA1=$(keytool -printcert -jarfile dist/app-madani-release.aab | awk '/SHA1:/ {print $2; exit}')
+          CERT_SHA256=$(keytool -printcert -jarfile dist/app-madani-release.aab | awk '/SHA256:/ {print $2; exit}')
+          echo "Signing certificate SHA-1: $CERT_SHA1"
           echo "SIGNING_MODE=$SIGNING_MODE" >> "$GITHUB_ENV"
+          echo "CERT_SHA1=${CERT_SHA1:-unknown}" >> "$GITHUB_ENV"
+          echo "CERT_SHA256=${CERT_SHA256:-unknown}" >> "$GITHUB_ENV"
+
+      - name: Upload Release Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-aab-apk
+          path: |
+            dist/app-madani-release.aab
+            dist/app-madani-release.apk
 
       - name: Publish GitHub Release
         env:
@@ -80,34 +105,40 @@ jobs:
             TAG="$REF_NAME"
             TITLE="Quran Kareem Android $TAG"
           else
-            TAG="${INPUT_TAG:-v1.0.0.0}"
-            TITLE="${INPUT_TITLE:-Quran Kareem Android $TAG (Release APK)}"
+            TAG="${INPUT_TAG:-v1.0.0.1}"
+            TITLE="${INPUT_TITLE:-Quran Kareem Android $TAG (Release AAB + APK)}"
           fi
 
           APK="dist/app-madani-release.apk"
-          SHA256=$(sha256sum "$APK" | awk '{print $1}')
-          SIZE=$(du -h "$APK" | awk '{print $1}')
+          AAB="dist/app-madani-release.aab"
+          APK_SHA256=$(sha256sum "$APK" | awk '{print $1}')
+          APK_SIZE=$(du -h "$APK" | awk '{print $1}')
+          AAB_SHA256=$(sha256sum "$AAB" | awk '{print $1}')
+          AAB_SIZE=$(du -h "$AAB" | awk '{print $1}')
 
           cat > release_notes.md <<EOF
-          إصدار من تطبيق **القرآن الكريم للأندرويد (Quran Kareem Android)** بصيغة Release APK (بدون أدوات التطوير أو أيقونة Leaks).
+          إصدار من تطبيق **القرآن الكريم للأندرويد (Quran Kareem Android)** بصيغتي **AAB** (لـ Google Play) و **APK** (للتثبيت المباشر).
 
-          ### تفاصيل الملف
-          - **الملف:** \`app-madani-release.apk\`
+          ### تفاصيل الإصدار
           - **اسم الحزمة (Package):** \`com.quran2\`
           - **الإصدار:** \`$TAG\`
-          - **الحجم:** \`$SIZE\`
-          - **التوقيع:** \`$SIGNING_MODE\`
-          - **SHA-256:** \`$SHA256\`
+          - **وضع التوقيع:** \`$SIGNING_MODE\`
+          - **بصمة شهادة التوقيع (SHA-1):** \`$CERT_SHA1\`
+          - **بصمة شهادة التوقيع (SHA-256):** \`$CERT_SHA256\`
+
+          ### الملفات المرفقة
+          - **AAB (Google Play):** \`app-madani-release.aab\` — الحجم: \`$AAB_SIZE\` — SHA-256: \`$AAB_SHA256\`
+          - **APK (تثبيت مباشر):** \`app-madani-release.apk\` — الحجم: \`$APK_SIZE\` — SHA-256: \`$APK_SHA256\`
 
           ### البناء
-          تم الإنشاء تلقائياً عبر GitHub Actions (\`./gradlew assembleMadaniRelease -PdisableFirebase\`).
+          تم الإنشاء تلقائياً عبر GitHub Actions (\`./gradlew assembleMadaniRelease bundleMadaniRelease -PdisableFirebase\`).
           EOF
 
           if gh release view "$TAG" -R "${{ github.repository }}" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$APK" --clobber -R "${{ github.repository }}"
+            gh release upload "$TAG" "$AAB" "$APK" --clobber -R "${{ github.repository }}"
             gh release edit "$TAG" --title "$TITLE" --notes-file release_notes.md -R "${{ github.repository }}"
           else
-            gh release create "$TAG" "$APK" \
+            gh release create "$TAG" "$AAB" "$APK" \
               -R "${{ github.repository }}" \
               --target "${{ github.sha }}" \
               --title "$TITLE" \
