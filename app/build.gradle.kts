@@ -57,7 +57,8 @@ android {
   val hasReleaseSigning = project.hasProperty("STORE_FILE") &&
     project.hasProperty("STORE_PASSWORD") &&
     project.hasProperty("KEY_ALIAS") &&
-    project.hasProperty("KEY_PASSWORD")
+    project.hasProperty("KEY_PASSWORD") &&
+    file(project.property("STORE_FILE") as String).exists()
 
   signingConfigs {
     if (hasReleaseSigning) {
