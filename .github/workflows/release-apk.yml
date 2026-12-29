@@ -19,6 +19,16 @@ on:
         required: false
         type: boolean
         default: false
+      unsigned:
+        description: 'Build completely unsigned AAB + APK (for local signing)'
+        required: false
+        type: boolean
+        default: false
+      publish_release:
+        description: 'Publish files to GitHub Releases'
+        required: false
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -52,8 +62,22 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           REQUIRE_RELEASE_SIGNING: ${{ inputs.require_release_signing }}
+          UNSIGNED_BUILD: ${{ inputs.unsigned }}
         run: |
-          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+          mkdir -p dist
+          if [ "$UNSIGNED_BUILD" = "true" ]; then
+            ./gradlew assembleMadaniRelease bundleMadaniRelease -PdisableFirebase
+            SIGNING_MODE="Unsigned (ready for local signing)"
+            APK_SRC="app/build/outputs/apk/madani/release/app-madani-release-unsigned.apk"
+            if [ ! -f "$APK_SRC" ]; then
+              APK_SRC="app/build/outputs/apk/madani/release/app-madani-release.apk"
+            fi
+            cp "$APK_SRC" dist/quran-kareem-v1.0.0.1-release-unsigned.apk
+            cp app/build/outputs/bundle/madaniRelease/app-madani-release.aab dist/quran-kareem-v1.0.0.1-release-unsigned.aab
+            ls -lh dist/
+            CERT_SHA1="unsigned"
+            CERT_SHA256="unsigned"
+          elif [ -n "$KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
             echo "$KEYSTORE_BASE64" | tr -d '\r\n' | base64 -d > "$RUNNER_TEMP/release.keystore"
             ./gradlew assembleMadaniRelease bundleMadaniRelease \
               -PdisableFirebase \
@@ -62,6 +86,11 @@ jobs:
               -PKEY_ALIAS="$KEY_ALIAS" \
               -PKEY_PASSWORD="$KEY_PASSWORD"
             SIGNING_MODE="Google Play Release Keystore"
+            cp app/build/outputs/apk/madani/release/app-madani-release.apk dist/app-madani-release.apk
+            cp app/build/outputs/bundle/madaniRelease/app-madani-release.aab dist/app-madani-release.aab
+            ls -lh dist/
+            CERT_SHA1=$(keytool -printcert -jarfile dist/app-madani-release.aab | awk '/SHA1:/ {print $2; exit}')
+            CERT_SHA256=$(keytool -printcert -jarfile dist/app-madani-release.aab | awk '/SHA256:/ {print $2; exit}')
           else
             if [ "$REQUIRE_RELEASE_SIGNING" = "true" ]; then
               echo "::error::Missing required Google Play signing secrets (KEYSTORE_BASE64, STORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD)."
@@ -71,15 +100,13 @@ jobs:
               -PdisableFirebase \
               -PuseDebugSigningForRelease
             SIGNING_MODE="Debug Signing Key (NOT for Google Play upload — add KEYSTORE_BASE64/STORE_PASSWORD/KEY_ALIAS/KEY_PASSWORD secrets)"
+            cp app/build/outputs/apk/madani/release/app-madani-release.apk dist/app-madani-release.apk
+            cp app/build/outputs/bundle/madaniRelease/app-madani-release.aab dist/app-madani-release.aab
+            ls -lh dist/
+            CERT_SHA1=$(keytool -printcert -jarfile dist/app-madani-release.aab | awk '/SHA1:/ {print $2; exit}')
+            CERT_SHA256=$(keytool -printcert -jarfile dist/app-madani-release.aab | awk '/SHA256:/ {print $2; exit}')
           fi
 
-          mkdir -p dist
-          cp app/build/outputs/apk/madani/release/app-madani-release.apk dist/app-madani-release.apk
-          cp app/build/outputs/bundle/madaniRelease/app-madani-release.aab dist/app-madani-release.aab
-          ls -lh dist/app-madani-release.apk dist/app-madani-release.aab
-
-          CERT_SHA1=$(keytool -printcert -jarfile dist/app-madani-release.aab | awk '/SHA1:/ {print $2; exit}')
-          CERT_SHA256=$(keytool -printcert -jarfile dist/app-madani-release.aab | awk '/SHA256:/ {print $2; exit}')
           echo "Signing certificate SHA-1: $CERT_SHA1"
           echo "SIGNING_MODE=$SIGNING_MODE" >> "$GITHUB_ENV"
           echo "CERT_SHA1=${CERT_SHA1:-unknown}" >> "$GITHUB_ENV"
@@ -89,11 +116,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: release-aab-apk
-          path: |
-            dist/app-madani-release.aab
-            dist/app-madani-release.apk
+          path: dist/*
 
       - name: Publish GitHub Release
+        if: ${{ inputs.publish_release != false && inputs.unsigned != true }}
         env:
           GH_TOKEN: ${{ github.token }}
           INPUT_TAG: ${{ inputs.tag }}
