@@ -1,24 +1,21 @@
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/quran/quran_android/main/app/src/madani/res/drawable-xxhdpi/icon.png" alt='Quran for Android logo'/>
+<img src="docs/icon.png" alt="القرآن الكريم — Quran Kareem" width="144" />
 
-# Quran for Android
+# القرآن الكريم — Quran Kareem
 
-[![Build Status](https://github.com/quran/quran_android/actions/workflows/build.yml/badge.svg)](https://github.com/quran/quran_android/actions/workflows/build.yml)
-[![Version](https://img.shields.io/github/v/release/quran/quran_android?include_prereleases&sort=semver)](https://github.com/quran/quran_android/releases/latest)
-[![Github Downloads](https://img.shields.io/github/downloads/quran/quran_android/total?logo=Github)](https://github.com/quran/quran_android/releases)
+[![Release APK](https://github.com/Med1200/quran-kareem-android/actions/workflows/release-apk.yml/badge.svg)](https://github.com/Med1200/quran-kareem-android/actions/workflows/release-apk.yml)
+[![Version](https://img.shields.io/github/v/release/Med1200/quran-kareem-android?include_prereleases&sort=semver)](https://github.com/Med1200/quran-kareem-android/releases/latest)
+[![Github Downloads](https://img.shields.io/github/downloads/Med1200/quran-kareem-android/total?logo=Github)](https://github.com/Med1200/quran-kareem-android/releases)
 
-This is a simple (Madani based) Quran app for Android.
+القرآن الكريم — ٨ مصاحف بروايات متعددة وبخط مجمع الملك فهد بدون إنترنت.
 
 [<img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png"
       alt='Get it on Google Play'
-      height="80">](https://play.google.com/store/apps/details?id=com.quran.labs.androidquran)
-[<img src="https://gitlab.com/IzzyOnDroid/repo/-/raw/master/assets/IzzyOnDroid.png"
-      alt="Get it at IzzyOnDroid"
-      height="80">](https://apt.izzysoft.de/packages/com.quran.labs.androidquran)
+      height="80">](https://play.google.com/store/apps/details?id=com.quran2)
 [<img src="https://user-images.githubusercontent.com/69304392/148696068-0cfea65d-b18f-4685-82b5-329a330b1c0d.png"
       alt='Get it on GitHub'
-      height="80">](https://github.com/quran/quran_android/releases/latest)
+      height="80">](https://github.com/Med1200/quran-kareem-android/releases/latest)
 
 <div align="left">
 
