@@ -4,7 +4,7 @@
 
 # القرآن الكريم — Quran Kareem
 
-[![Build Status](https://github.com/Med1200/quran-kareem-android/actions/workflows/build.yml/badge.svg)](https://github.com/Med1200/quran-kareem-android/actions/workflows/build.yml)
+[![Release APK](https://github.com/Med1200/quran-kareem-android/actions/workflows/release-apk.yml/badge.svg)](https://github.com/Med1200/quran-kareem-android/actions/workflows/release-apk.yml)
 [![Version](https://img.shields.io/github/v/release/Med1200/quran-kareem-android?include_prereleases&sort=semver)](https://github.com/Med1200/quran-kareem-android/releases/latest)
 [![Github Downloads](https://img.shields.io/github/downloads/Med1200/quran-kareem-android/total?logo=Github)](https://github.com/Med1200/quran-kareem-android/releases)
 
