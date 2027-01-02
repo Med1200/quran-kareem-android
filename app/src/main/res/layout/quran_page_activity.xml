@@ -60,13 +60,13 @@
         android:gravity="center_vertical"
         android:paddingStart="10dp"
         android:paddingEnd="14dp"
-        android:paddingTop="6dp"
-        android:paddingBottom="8dp">
+        android:paddingTop="3dp"
+        android:paddingBottom="4dp">
 
       <ImageButton
           android:id="@+id/btn_top_index"
-          android:layout_width="42dp"
-          android:layout_height="42dp"
+          android:layout_width="38dp"
+          android:layout_height="38dp"
           android:background="?attr/selectableItemBackgroundBorderless"
           android:src="@drawable/ic_top_hamburger"
           android:scaleType="centerInside"
@@ -78,14 +78,14 @@
           android:layout_height="wrap_content"
           android:layout_weight="1"
           android:layout_marginStart="8dp"
-          android:minHeight="48dp"
+          android:minHeight="36dp"
           android:layoutDirection="rtl"
           android:orientation="horizontal"
           android:gravity="center_vertical"
-          android:paddingStart="14dp"
-          android:paddingEnd="10dp"
-          android:paddingTop="4dp"
-          android:paddingBottom="4dp"
+          android:paddingStart="12dp"
+          android:paddingEnd="8dp"
+          android:paddingTop="2dp"
+          android:paddingBottom="2dp"
           android:background="@drawable/bg_top_sura_pill"
           android:clickable="true"
           android:focusable="true">
@@ -102,7 +102,7 @@
               android:layout_width="wrap_content"
               android:layout_height="wrap_content"
               android:textColor="@color/toolbar_text"
-              android:textSize="19sp"
+              android:textSize="17.5sp"
               android:includeFontPadding="false"
               android:maxLines="1"
               android:ellipsize="end" />
@@ -111,9 +111,9 @@
               android:id="@+id/top_page_metadata"
               android:layout_width="wrap_content"
               android:layout_height="wrap_content"
-              android:layout_marginTop="1dp"
+              android:layout_marginTop="-2dp"
               android:textColor="@color/toolbar_text"
-              android:textSize="11.5sp"
+              android:textSize="10.5sp"
               android:includeFontPadding="false"
               android:maxLines="1"
               android:ellipsize="end" />
@@ -121,8 +121,8 @@
 
         <ImageButton
             android:id="@+id/btn_top_night_mode"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@drawable/ic_toggle_moon"
             android:scaleType="centerInside"
@@ -130,8 +130,8 @@
 
         <ImageButton
             android:id="@+id/btn_top_bookmark"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@drawable/ic_bookmark_ribbon"
             android:scaleType="centerInside"
@@ -139,6 +139,43 @@
       </LinearLayout>
     </LinearLayout>
   </FrameLayout>
+
+  <LinearLayout
+      android:id="@+id/marker_popup_pill"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_gravity="bottom|center_horizontal"
+      android:layout_marginBottom="36dp"
+      android:layoutDirection="rtl"
+      android:orientation="horizontal"
+      android:gravity="center_vertical"
+      android:paddingStart="16dp"
+      android:paddingEnd="16dp"
+      android:paddingTop="8dp"
+      android:paddingBottom="8dp"
+      android:background="@drawable/bg_marker_popup_pill"
+      android:elevation="4dp"
+      android:clickable="false"
+      android:focusable="false"
+      android:visibility="gone">
+
+    <ImageView
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:layout_marginEnd="8dp"
+        android:src="@mipmap/ic_launcher_round"
+        android:contentDescription="@null" />
+
+    <TextView
+        android:id="@+id/marker_popup_text"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textColor="@color/toolbar_text"
+        android:textSize="13.5sp"
+        android:textStyle="bold"
+        android:includeFontPadding="false"
+        android:maxLines="1" />
+  </LinearLayout>
 
   <com.quran.mobile.feature.audiobar.AudioBarWrapper
       android:id="@+id/audio_area"

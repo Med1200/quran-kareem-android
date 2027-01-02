@@ -210,8 +210,21 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
   private lateinit var topBookmarkButton: ImageButton
   private lateinit var topNightModeButton: ImageButton
   private lateinit var ayahActionSheet: AyahActionSheetView
+  private lateinit var markerPopupPill: View
+  private lateinit var markerPopupText: TextView
+  private val hideMarkerPopupRunnable = Runnable {
+    if (::markerPopupPill.isInitialized) {
+      markerPopupPill.animate()
+        .alpha(0f)
+        .setDuration(240L)
+        .withEndAction { markerPopupPill.visibility = View.GONE }
+        .start()
+    }
+  }
 
   private var requestPermissionLauncher: ActivityResultLauncher<String>? = null
+  private var recordAudioPermissionLauncher: ActivityResultLauncher<String>? = null
+  private var voiceRecitationController: com.quran.labs.androidquran.feature.reading.recitation.QuranVoiceRecitationController? = null
 
   private var isSplitScreen = false
 
@@ -333,6 +346,14 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
         audioPresenter.onPostNotificationsPermissionResponse(
           isGranted!!
         )
+      }
+    recordAudioPermissionLauncher =
+      registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted: Boolean ->
+        if (isGranted) {
+          startVoiceRecitationInternal()
+        } else {
+          showMarkerPopupPill("يرجى السماح بصلاحية الميكروفون لتحديد الكلمات أثناء التلاوة")
+        }
       }
 
     // read the list of translations
@@ -482,6 +503,20 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
     topBookmarkButton = findViewById(R.id.btn_top_bookmark)
     topNightModeButton = findViewById(R.id.btn_top_night_mode)
     ayahActionSheet = findViewById(R.id.ayah_action_sheet)
+    markerPopupPill = findViewById(R.id.marker_popup_pill)
+    markerPopupText = findViewById(R.id.marker_popup_text)
+    val baseMarkerBottomMargin =
+      (markerPopupPill.layoutParams as? FrameLayout.LayoutParams)?.bottomMargin ?: 0
+    ViewCompat.setOnApplyWindowInsetsListener(markerPopupPill) { view, windowInsets ->
+      val insets = windowInsets.getInsetsIgnoringVisibility(
+        WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.displayCutout()
+      )
+      (view.layoutParams as? FrameLayout.LayoutParams)?.let { lp ->
+        lp.bottomMargin = baseMarkerBottomMargin + insets.bottom
+        view.layoutParams = lp
+      }
+      windowInsets
+    }
 
     updateTopNightModeIcon()
 
@@ -507,6 +542,9 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
 
     audioStatusBar.onToggleReadingMode = { toggleReadingTranslationMode() }
     audioStatusBar.onToggleNightMode = { toggleQuickNightMode() }
+    audioStatusBar.onSelectSheikhMode = { selectSheikhAudioMode() }
+    audioStatusBar.onSelectVoiceRecitationMode = { selectVoiceRecitationMode() }
+    audioStatusBar.onToggleVoiceRecitationListening = { toggleVoiceRecitationListening() }
 
     initAyahActionPanel()
 
@@ -589,11 +627,18 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
       override fun onPageSelected(position: Int) {
         Timber.d("onPageSelected(): %d", position)
         val page = quranInfo.getPageFromPosition(position, isDualPageVisible)
+        voiceRecitationController?.onPageChanged(page, currentKfgqpcEditionId())
 
         if (quranSettings.shouldDisplayMarkerPopup()) {
-          lastPopupTime = QuranDisplayHelper.displayMarkerPopup(
-            this@PagerActivity, quranInfo, page, isDualPageVisible, lastPopupTime
-          )
+          if (System.currentTimeMillis() - lastPopupTime >= 3000) {
+            val popupText = QuranDisplayHelper.getMarkerPopupText(
+              this@PagerActivity, quranInfo, page, isDualPageVisible
+            )
+            if (popupText != null) {
+              lastPopupTime = System.currentTimeMillis()
+              showMarkerPopupPill(popupText)
+            }
+          }
         }
 
         if (!showingTranslation) {
@@ -974,9 +1019,10 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
       .setDuration(250)
       .start()
 
-    // and audio bar
+    // and audio bar (keep visible while live voice recitation is listening)
+    val showAudioBar = visible || (voiceRecitationController?.isListening() == true)
     audioStatusBar.animate()
-      .translationY((if (visible) 0 else audioStatusBar.height).toFloat())
+      .translationY((if (showAudioBar) 0 else audioStatusBar.height).toFloat())
       .setDuration(250)
       .start()
   }
@@ -1206,6 +1252,7 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
   override fun onStop() {
     // the activity will be paused when requesting notification
     // permissions, which will otherwise break audio presenter.
+    voiceRecitationController?.stop()
     audioPresenter.unbind(this)
     super.onStop()
   }
@@ -1213,6 +1260,8 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
   override fun onDestroy() {
     Timber.d("onDestroy()")
     clearUiVisibilityListener()
+    voiceRecitationController?.destroy()
+    voiceRecitationController = null
 
     translationJob?.cancel(CancellationException())
     compositeDisposable.dispose()
@@ -1457,12 +1506,10 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
   private fun updateTopSuraPill(page: Int, activeAyah: SuraAyah? = selectionStart) {
     if (!::topSuraCalligraphy.isInitialized || page < 1) return
     val suraNum = quranDisplayData.safelyGetSuraOnPage(page)
-    val tf = SuraCalligraphyUtil.typeface(this)
-    if (tf != null && suraNum in 1..114) {
-      topSuraCalligraphy.typeface = tf
-      topSuraCalligraphy.text = SuraCalligraphyUtil.suraGlyph(suraNum)
-    } else {
+    if (!SuraCalligraphyUtil.applyCompact(topSuraCalligraphy, suraNum, 17.5f)) {
+      SuraCalligraphyUtil.resetLineSpacing(topSuraCalligraphy)
       topSuraCalligraphy.typeface = android.graphics.Typeface.DEFAULT_BOLD
+      topSuraCalligraphy.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15f)
       topSuraCalligraphy.text = quranDisplayData.getSuraNameFromPage(this, page, true)
     }
 
@@ -1483,6 +1530,119 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
       topPageMetadata.typeface = com.quran.labs.androidquran.ui.util.TypefaceManager.getOrnateTypeface(this)
     }
     topPageMetadata.text = baseMeta + ayahSuffix
+  }
+
+  private fun showMarkerPopupPill(text: String) {
+    if (!::markerPopupPill.isInitialized) return
+    handler.removeCallbacks(hideMarkerPopupRunnable)
+    markerPopupPill.animate().cancel()
+    if (QuranUtils.isRtl()) {
+      markerPopupText.typeface = com.quran.labs.androidquran.ui.util.TypefaceManager.getOrnateTypeface(this)
+    }
+    markerPopupText.text = text
+    markerPopupPill.alpha = 0f
+    markerPopupPill.visibility = View.VISIBLE
+    markerPopupPill.animate()
+      .alpha(1f)
+      .setDuration(180L)
+      .start()
+    handler.postDelayed(hideMarkerPopupRunnable, 2200L)
+  }
+
+  private fun currentKfgqpcEditionId(): String {
+    return com.quran.labs.androidquran.extra.feature.linebyline.kfgqpc.KfgqpcMushafRepository
+      .editionIdFromPageType(quranSettings.pageType)
+  }
+
+  private fun ensureVoiceRecitationController(): com.quran.labs.androidquran.feature.reading.recitation.QuranVoiceRecitationController {
+    return voiceRecitationController
+      ?: com.quran.labs.androidquran.feature.reading.recitation.QuranVoiceRecitationController(
+        context = this,
+        onStateChanged = { listening, status ->
+          runOnUiThread {
+            if (::audioStatusBar.isInitialized) {
+              audioStatusBar.isVoiceRecitationListening = listening
+              audioStatusBar.voiceRecitationStatus = status
+              if (listening) {
+                audioStatusBar.animate().translationY(0f).setDuration(200).start()
+              }
+            }
+          }
+        },
+        onRequestNextPage = { nextPage ->
+          runOnUiThread {
+            if (quranInfo.isValidPage(nextPage)) {
+              jumpTo(nextPage)
+            }
+          }
+        },
+        onErrorMessage = { msg ->
+          runOnUiThread {
+            showMarkerPopupPill(msg)
+          }
+        }
+      ).also { voiceRecitationController = it }
+  }
+
+  private fun selectSheikhAudioMode() {
+    voiceRecitationController?.stop()
+    if (::audioStatusBar.isInitialized) {
+      audioStatusBar.isVoiceRecitationMode = false
+      audioStatusBar.isVoiceRecitationListening = false
+      audioStatusBar.voiceRecitationStatus = ""
+    }
+    showMarkerPopupPill("وضع الاستماع للشيخ")
+  }
+
+  private fun selectVoiceRecitationMode() {
+    if (::audioStatusBar.isInitialized) {
+      audioStatusBar.isVoiceRecitationMode = true
+    }
+    if (audioStatusRepositoryBridge.audioRequest() != null) {
+      onStopPressed()
+    }
+    if (voiceRecitationController?.isListening() != true) {
+      requestOrStartVoiceRecitation()
+    }
+  }
+
+  private fun toggleVoiceRecitationListening() {
+    val controller = voiceRecitationController
+    if (controller != null && controller.isListening()) {
+      controller.stop()
+    } else {
+      if (audioStatusRepositoryBridge.audioRequest() != null) {
+        onStopPressed()
+      }
+      requestOrStartVoiceRecitation()
+    }
+  }
+
+  private fun requestOrStartVoiceRecitation() {
+    val hasPermission = androidx.core.content.ContextCompat.checkSelfPermission(
+      this,
+      android.Manifest.permission.RECORD_AUDIO
+    ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    if (hasPermission) {
+      startVoiceRecitationInternal()
+    } else {
+      recordAudioPermissionLauncher?.launch(android.Manifest.permission.RECORD_AUDIO)
+    }
+  }
+
+  private fun startVoiceRecitationInternal() {
+    val page = currentPage.coerceIn(1, 604)
+    val editionId = currentKfgqpcEditionId()
+    val sel = selectionStart
+    val started = ensureVoiceRecitationController().start(
+      page = page,
+      editionId = editionId,
+      initialSura = sel?.sura,
+      initialAyah = sel?.ayah
+    )
+    if (started && ::audioStatusBar.isInitialized) {
+      audioStatusBar.isVoiceRecitationMode = true
+    }
   }
 
   private fun updateActionBarTitle(page: Int) {
@@ -1677,6 +1837,7 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
   }
 
   override fun onPlayPressed() {
+    voiceRecitationController?.stop()
     val position = viewPager.currentItem
     val page = quranInfo.getPageFromPosition(position, isDualPageVisible)
 
