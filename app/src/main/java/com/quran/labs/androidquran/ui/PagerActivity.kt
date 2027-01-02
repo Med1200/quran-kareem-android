@@ -223,6 +223,8 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
   }
 
   private var requestPermissionLauncher: ActivityResultLauncher<String>? = null
+  private var recordAudioPermissionLauncher: ActivityResultLauncher<String>? = null
+  private var voiceRecitationController: com.quran.labs.androidquran.feature.reading.recitation.QuranVoiceRecitationController? = null
 
   private var isSplitScreen = false
 
@@ -344,6 +346,14 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
         audioPresenter.onPostNotificationsPermissionResponse(
           isGranted!!
         )
+      }
+    recordAudioPermissionLauncher =
+      registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted: Boolean ->
+        if (isGranted) {
+          startVoiceRecitationInternal()
+        } else {
+          showMarkerPopupPill("يرجى السماح بصلاحية الميكروفون لتحديد الكلمات أثناء التلاوة")
+        }
       }
 
     // read the list of translations
@@ -532,6 +542,9 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
 
     audioStatusBar.onToggleReadingMode = { toggleReadingTranslationMode() }
     audioStatusBar.onToggleNightMode = { toggleQuickNightMode() }
+    audioStatusBar.onSelectSheikhMode = { selectSheikhAudioMode() }
+    audioStatusBar.onSelectVoiceRecitationMode = { selectVoiceRecitationMode() }
+    audioStatusBar.onToggleVoiceRecitationListening = { toggleVoiceRecitationListening() }
 
     initAyahActionPanel()
 
@@ -614,6 +627,7 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
       override fun onPageSelected(position: Int) {
         Timber.d("onPageSelected(): %d", position)
         val page = quranInfo.getPageFromPosition(position, isDualPageVisible)
+        voiceRecitationController?.onPageChanged(page, currentKfgqpcEditionId())
 
         if (quranSettings.shouldDisplayMarkerPopup()) {
           if (System.currentTimeMillis() - lastPopupTime >= 3000) {
@@ -1005,9 +1019,10 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
       .setDuration(250)
       .start()
 
-    // and audio bar
+    // and audio bar (keep visible while live voice recitation is listening)
+    val showAudioBar = visible || (voiceRecitationController?.isListening() == true)
     audioStatusBar.animate()
-      .translationY((if (visible) 0 else audioStatusBar.height).toFloat())
+      .translationY((if (showAudioBar) 0 else audioStatusBar.height).toFloat())
       .setDuration(250)
       .start()
   }
@@ -1237,6 +1252,7 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
   override fun onStop() {
     // the activity will be paused when requesting notification
     // permissions, which will otherwise break audio presenter.
+    voiceRecitationController?.stop()
     audioPresenter.unbind(this)
     super.onStop()
   }
@@ -1244,6 +1260,8 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
   override fun onDestroy() {
     Timber.d("onDestroy()")
     clearUiVisibilityListener()
+    voiceRecitationController?.destroy()
+    voiceRecitationController = null
 
     translationJob?.cancel(CancellationException())
     compositeDisposable.dispose()
@@ -1531,6 +1549,102 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
     handler.postDelayed(hideMarkerPopupRunnable, 2200L)
   }
 
+  private fun currentKfgqpcEditionId(): String {
+    return com.quran.labs.androidquran.extra.feature.linebyline.kfgqpc.KfgqpcMushafRepository
+      .editionIdFromPageType(quranSettings.pageType)
+  }
+
+  private fun ensureVoiceRecitationController(): com.quran.labs.androidquran.feature.reading.recitation.QuranVoiceRecitationController {
+    return voiceRecitationController
+      ?: com.quran.labs.androidquran.feature.reading.recitation.QuranVoiceRecitationController(
+        context = this,
+        onStateChanged = { listening, status ->
+          runOnUiThread {
+            if (::audioStatusBar.isInitialized) {
+              audioStatusBar.isVoiceRecitationListening = listening
+              audioStatusBar.voiceRecitationStatus = status
+              if (listening) {
+                audioStatusBar.animate().translationY(0f).setDuration(200).start()
+              }
+            }
+          }
+        },
+        onRequestNextPage = { nextPage ->
+          runOnUiThread {
+            if (quranInfo.isValidPage(nextPage)) {
+              jumpTo(nextPage)
+            }
+          }
+        },
+        onErrorMessage = { msg ->
+          runOnUiThread {
+            showMarkerPopupPill(msg)
+          }
+        }
+      ).also { voiceRecitationController = it }
+  }
+
+  private fun selectSheikhAudioMode() {
+    voiceRecitationController?.stop()
+    if (::audioStatusBar.isInitialized) {
+      audioStatusBar.isVoiceRecitationMode = false
+      audioStatusBar.isVoiceRecitationListening = false
+      audioStatusBar.voiceRecitationStatus = ""
+    }
+    showMarkerPopupPill("وضع الاستماع للشيخ")
+  }
+
+  private fun selectVoiceRecitationMode() {
+    if (::audioStatusBar.isInitialized) {
+      audioStatusBar.isVoiceRecitationMode = true
+    }
+    if (audioStatusRepositoryBridge.audioRequest() != null) {
+      onStopPressed()
+    }
+    if (voiceRecitationController?.isListening() != true) {
+      requestOrStartVoiceRecitation()
+    }
+  }
+
+  private fun toggleVoiceRecitationListening() {
+    val controller = voiceRecitationController
+    if (controller != null && controller.isListening()) {
+      controller.stop()
+    } else {
+      if (audioStatusRepositoryBridge.audioRequest() != null) {
+        onStopPressed()
+      }
+      requestOrStartVoiceRecitation()
+    }
+  }
+
+  private fun requestOrStartVoiceRecitation() {
+    val hasPermission = androidx.core.content.ContextCompat.checkSelfPermission(
+      this,
+      android.Manifest.permission.RECORD_AUDIO
+    ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    if (hasPermission) {
+      startVoiceRecitationInternal()
+    } else {
+      recordAudioPermissionLauncher?.launch(android.Manifest.permission.RECORD_AUDIO)
+    }
+  }
+
+  private fun startVoiceRecitationInternal() {
+    val page = currentPage.coerceIn(1, 604)
+    val editionId = currentKfgqpcEditionId()
+    val sel = selectionStart
+    val started = ensureVoiceRecitationController().start(
+      page = page,
+      editionId = editionId,
+      initialSura = sel?.sura,
+      initialAyah = sel?.ayah
+    )
+    if (started && ::audioStatusBar.isInitialized) {
+      audioStatusBar.isVoiceRecitationMode = true
+    }
+  }
+
   private fun updateActionBarTitle(page: Int) {
     val sura = quranDisplayData.getSuraNameFromPage(this, page, true)
     if (::appCompatToolbar.isInitialized) {
@@ -1723,6 +1837,7 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
   }
 
   override fun onPlayPressed() {
+    voiceRecitationController?.stop()
     val position = viewPager.currentItem
     val page = quranInfo.getPageFromPosition(position, isDualPageVisible)
 

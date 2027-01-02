@@ -18,8 +18,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.AbstractComposeView
@@ -43,6 +46,13 @@ class AudioBarWrapper @JvmOverloads constructor(
 
   var onToggleReadingMode: () -> Unit = {}
   var onToggleNightMode: () -> Unit = {}
+
+  var isVoiceRecitationMode: Boolean by mutableStateOf(false)
+  var isVoiceRecitationListening: Boolean by mutableStateOf(false)
+  var voiceRecitationStatus: String by mutableStateOf("")
+  var onSelectSheikhMode: () -> Unit = {}
+  var onSelectVoiceRecitationMode: () -> Unit = {}
+  var onToggleVoiceRecitationListening: () -> Unit = {}
 
   init {
     (context as? AudioBarInjector)?.inject(this)
@@ -77,6 +87,12 @@ class AudioBarWrapper @JvmOverloads constructor(
             eventListeners = eventListeners,
             onToggleReadingMode = onToggleReadingMode,
             onToggleNightMode = onToggleNightMode,
+            isVoiceRecitationMode = isVoiceRecitationMode,
+            isVoiceRecitationListening = isVoiceRecitationListening,
+            voiceRecitationStatus = voiceRecitationStatus,
+            onSelectSheikhMode = onSelectSheikhMode,
+            onSelectVoiceRecitationMode = onSelectVoiceRecitationMode,
+            onToggleVoiceRecitationListening = onToggleVoiceRecitationListening,
             modifier = Modifier.fillMaxWidth()
           )
         }
@@ -93,6 +109,12 @@ class AudioBarWrapper @JvmOverloads constructor(
             eventListeners = eventListeners,
             onToggleReadingMode = onToggleReadingMode,
             onToggleNightMode = onToggleNightMode,
+            isVoiceRecitationMode = isVoiceRecitationMode,
+            isVoiceRecitationListening = isVoiceRecitationListening,
+            voiceRecitationStatus = voiceRecitationStatus,
+            onSelectSheikhMode = onSelectSheikhMode,
+            onSelectVoiceRecitationMode = onSelectVoiceRecitationMode,
+            onToggleVoiceRecitationListening = onToggleVoiceRecitationListening,
             modifier = Modifier
               .fillMaxWidth()
               .padding(insetsPadding)

@@ -118,6 +118,7 @@ class QuranLineByLinePresenter @Inject constructor(
     val displaySettings: com.quran.labs.androidquran.extra.feature.linebyline.model.DisplaySettings,
     val activeAudioAyah: SuraAyah?,
     val activeAudioWord: Int?,
+    val voiceCursor: com.quran.labs.androidquran.extra.feature.linebyline.kfgqpc.KfgqpcVoiceCursor? = null,
     val selectedAyah: SuraAyah? = null,
     val bookmarkedAyahs: Set<SuraAyah> = emptySet()
   )
@@ -133,6 +134,7 @@ class QuranLineByLinePresenter @Inject constructor(
     displaySettings = com.quran.labs.androidquran.extra.feature.linebyline.model.EmptySettings,
     activeAudioAyah = null,
     activeAudioWord = null,
+    voiceCursor = null,
     selectedAyah = null,
     bookmarkedAyahs = emptySet()
   )
@@ -142,8 +144,9 @@ class QuranLineByLinePresenter @Inject constructor(
       lineByLineSettings.displaySettingsFlow,
       audioStatusRepository.audioPlaybackFlow,
       readingEventPresenter.ayahSelectionFlow,
-      bookmarksDao.bookmarksForPage(page)
-    ) { displaySettings, audioStatus, ayahSelection, bookmarks ->
+      bookmarksDao.bookmarksForPage(page),
+      com.quran.labs.androidquran.extra.feature.linebyline.kfgqpc.KfgqpcVoiceRecitationBus.cursorFlow
+    ) { displaySettings, audioStatus, ayahSelection, bookmarks, voiceCursor ->
       val showBookmarks = settings.shouldShowBookmarks()
       val bookmarkedSet = if (showBookmarks) {
         bookmarks.mapNotNull { b ->
@@ -165,6 +168,7 @@ class QuranLineByLinePresenter @Inject constructor(
         displaySettings = displaySettings,
         activeAudioAyah = audioStatus.currentPlaybackAyah(),
         activeAudioWord = audioStatus.currentPlaybackWord(),
+        voiceCursor = voiceCursor,
         selectedAyah = ayahSelection.startSuraAyah(),
         bookmarkedAyahs = bookmarkedSet
       )

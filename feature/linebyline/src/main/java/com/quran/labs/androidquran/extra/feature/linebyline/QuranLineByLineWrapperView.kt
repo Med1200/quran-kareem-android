@@ -71,6 +71,7 @@ class QuranLineByLineWrapperView(
               ),
               activeAudioAyah = kfgqpcState.value.activeAudioAyah,
               activeAudioWord = kfgqpcState.value.activeAudioWord,
+              voiceCursor = kfgqpcState.value.voiceCursor,
               selectedAyah = kfgqpcState.value.selectedAyah,
               bookmarkedAyahs = kfgqpcState.value.bookmarkedAyahs,
               onClick = quranLineByLinePresenter::onClick,

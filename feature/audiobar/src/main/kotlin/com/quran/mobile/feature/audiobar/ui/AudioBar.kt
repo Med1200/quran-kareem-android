@@ -35,7 +35,13 @@ internal fun AudioBar(
   eventListeners: AudioBarUiEvents,
   modifier: Modifier = Modifier,
   onToggleReadingMode: () -> Unit = {},
-  onToggleNightMode: () -> Unit = {}
+  onToggleNightMode: () -> Unit = {},
+  isVoiceRecitationMode: Boolean = false,
+  isVoiceRecitationListening: Boolean = false,
+  voiceRecitationStatus: String = "",
+  onSelectSheikhMode: () -> Unit = {},
+  onSelectVoiceRecitationMode: () -> Unit = {},
+  onToggleVoiceRecitationListening: () -> Unit = {}
 ) {
   when (audioBarState) {
     is AudioBarState.Paused -> PausedAudioBar(
@@ -103,7 +109,13 @@ internal fun AudioBar(
       modifier = modifier,
       eventSink = eventListeners.stoppedEventSink,
       onToggleReadingMode = onToggleReadingMode,
-      onToggleNightMode = onToggleNightMode
+      onToggleNightMode = onToggleNightMode,
+      isVoiceRecitationMode = isVoiceRecitationMode,
+      isVoiceRecitationListening = isVoiceRecitationListening,
+      voiceRecitationStatus = voiceRecitationStatus,
+      onSelectSheikhMode = onSelectSheikhMode,
+      onSelectVoiceRecitationMode = onSelectVoiceRecitationMode,
+      onToggleVoiceRecitationListening = onToggleVoiceRecitationListening
     )
   }
 }

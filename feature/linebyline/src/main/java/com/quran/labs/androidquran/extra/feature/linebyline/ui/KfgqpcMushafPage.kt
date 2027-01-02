@@ -117,6 +117,7 @@ fun KfgqpcMushafPage(
   suraHeaderBitmap: ImageBitmap,
   activeAudioAyah: SuraAyah?,
   activeAudioWord: Int?,
+  voiceCursor: com.quran.labs.androidquran.extra.feature.linebyline.kfgqpc.KfgqpcVoiceCursor? = null,
   selectedAyah: SuraAyah? = null,
   bookmarkedAyahs: Set<SuraAyah> = emptySet(),
   onClick: () -> Unit,
@@ -136,6 +137,10 @@ fun KfgqpcMushafPage(
   val activeWordGreen = if (isNightMode) Color(0xFF5EE5A3) else Color(0xFF15803D)
   val activeWordBg = if (isNightMode) Color(0x455EE5A3) else Color(0x3616A34A)
   val activeAyahBg = if (isNightMode) Color(0x185EE5A3) else Color(0x1216A34A)
+  val voiceWordTextColor = if (isNightMode) Color(0xFFFCA5A5) else Color(0xFFB91C1C)
+  val voiceWordBg = if (isNightMode) Color(0x52F87171) else Color(0x38EF4444)
+  val voiceTrailBg = if (isNightMode) Color(0x26F87171) else Color(0x18EF4444)
+  val voiceAyahBg = if (isNightMode) Color(0x1AF87171) else Color(0x0FEC4848)
   val selectedAyahBg = if (isNightMode) Color(0x455EE5A3) else Color(0x3D6BA38A)
   val bookmarkedAyahBg = if (isNightMode) Color(0x2628C77E) else Color(0x1C1FA868)
 
@@ -266,6 +271,10 @@ fun KfgqpcMushafPage(
         val activeAyahBgArgb = activeAyahBg.toArgb()
         val selectedAyahBgArgb = selectedAyahBg.toArgb()
         val bookmarkedAyahBgArgb = bookmarkedAyahBg.toArgb()
+        val voiceWordTextArgb = voiceWordTextColor.toArgb()
+        val voiceWordBgArgb = voiceWordBg.toArgb()
+        val voiceTrailBgArgb = voiceTrailBg.toArgb()
+        val voiceAyahBgArgb = voiceAyahBg.toArgb()
 
         val versePaint = remember(editionTypeface, computedLayout.fontPx) {
           createTextPaint(editionTypeface, computedLayout.fontPx)
@@ -377,19 +386,27 @@ fun KfgqpcMushafPage(
                   val bandBottom = row.bottomY - rowInsetY
 
                   // 1. Draw continuous per-ayah background highlights across contiguous spans on this line
+                  val activeVoiceAyah = voiceCursor?.takeIf { it.page == page }
                   var idx = 0
                   while (idx < words.size) {
                     val tok = words[idx].token
-                    val ayahBgArgb = resolveAyahBgArgb(
-                      sura = tok.sura,
-                      ayah = tok.ayah,
-                      selectedAyah = selectedAyah,
-                      activeAudioAyah = activeAudioAyah,
-                      bookmarkedAyahs = bookmarkedAyahs,
-                      selectedBg = selectedAyahBgArgb,
-                      activeBg = activeAyahBgArgb,
-                      bookmarkedBg = bookmarkedAyahBgArgb
-                    )
+                    val isVoiceAyah = activeVoiceAyah != null &&
+                      activeVoiceAyah.sura == tok.sura &&
+                      activeVoiceAyah.ayah == tok.ayah
+                    val ayahBgArgb = if (isVoiceAyah) {
+                      voiceAyahBgArgb
+                    } else {
+                      resolveAyahBgArgb(
+                        sura = tok.sura,
+                        ayah = tok.ayah,
+                        selectedAyah = selectedAyah,
+                        activeAudioAyah = activeAudioAyah,
+                        bookmarkedAyahs = bookmarkedAyahs,
+                        selectedBg = selectedAyahBgArgb,
+                        activeBg = activeAyahBgArgb,
+                        bookmarkedBg = bookmarkedAyahBgArgb
+                      )
+                    }
                     var endIdx = idx + 1
                     while (
                       endIdx < words.size &&
@@ -429,7 +446,38 @@ fun KfgqpcMushafPage(
                       clampedTargetWord != null &&
                       tok.wordIndexInVerse == clampedTargetWord
 
-                    if (isActiveWord) {
+                    val isVoiceThisAyah = activeVoiceAyah != null &&
+                      activeVoiceAyah.sura == tok.sura &&
+                      activeVoiceAyah.ayah == tok.ayah &&
+                      !tok.isAyahMarker &&
+                      tok.totalWordsInVerse > 0
+                    val voiceTargetWord = if (isVoiceThisAyah && activeVoiceAyah != null && activeVoiceAyah.wordIndex > 0) {
+                      activeVoiceAyah.wordIndex.coerceIn(1, tok.totalWordsInVerse)
+                    } else {
+                      null
+                    }
+                    val isActiveVoiceWord = voiceTargetWord != null && tok.wordIndexInVerse == voiceTargetWord
+                    val isRecitedTrailWord = voiceTargetWord != null && tok.wordIndexInVerse < voiceTargetWord
+
+                    if (isActiveVoiceWord) {
+                      bgPaint.color = voiceWordBgArgb
+                      bgRect.set(
+                        pw.leftX - highlightPadXPx * 1.5f,
+                        bandTop,
+                        pw.rightX + highlightPadXPx * 1.5f,
+                        bandBottom
+                      )
+                      nativeCanvas.drawRoundRect(bgRect, highlightCornerPx, highlightCornerPx, bgPaint)
+                    } else if (isRecitedTrailWord) {
+                      bgPaint.color = voiceTrailBgArgb
+                      bgRect.set(
+                        pw.leftX - highlightPadXPx * 0.9f,
+                        bandTop,
+                        pw.rightX + highlightPadXPx * 0.9f,
+                        bandBottom
+                      )
+                      nativeCanvas.drawRoundRect(bgRect, highlightCornerPx, highlightCornerPx, bgPaint)
+                    } else if (isActiveWord) {
                       bgPaint.color = activeWordBgArgb
                       bgRect.set(
                         pw.leftX - highlightPadXPx * 1.4f,
@@ -442,6 +490,7 @@ fun KfgqpcMushafPage(
 
                     versePaint.color = when {
                       tok.isAllahWord -> allahRedArgb
+                      isActiveVoiceWord -> voiceWordTextArgb
                       isActiveWord -> activeWordGreenArgb
                       else -> textArgb
                     }
