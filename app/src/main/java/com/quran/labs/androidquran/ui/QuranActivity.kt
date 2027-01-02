@@ -238,18 +238,13 @@ class QuranActivity : AppCompatActivity(),
             if (isArabicRtl) {
               badge.typeface = ornateBold
             }
-            val tf = com.quran.labs.androidquran.ui.util.SuraCalligraphyUtil.typeface(this)
-            if (tf != null && suraNum in 1..114) {
-              suraTv.typeface = tf
-              suraTv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 24f)
-              suraTv.includeFontPadding = false
-              suraTv.text = com.quran.labs.androidquran.ui.util.SuraCalligraphyUtil.suraGlyph(suraNum)
-            } else {
+            if (!com.quran.labs.androidquran.ui.util.SuraCalligraphyUtil.applyCompact(suraTv, suraNum, 22f)) {
+              com.quran.labs.androidquran.ui.util.SuraCalligraphyUtil.resetLineSpacing(suraTv)
               suraTv.text = quranDisplayData.getSuraName(this, suraNum, true)
             }
             pageTv.text = if (isArabicRtl) {
               pageTv.typeface = ornateReg
-              pageTv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15f)
+              pageTv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13.5f)
               "صفحة ${QuranUtils.getLocalizedNumber(latestPage)} • الجزء ${QuranUtils.getLocalizedNumber(juzNum)}"
             } else {
               quranDisplayData.getPageSubtitle(this, latestPage)
