@@ -1457,12 +1457,10 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
   private fun updateTopSuraPill(page: Int, activeAyah: SuraAyah? = selectionStart) {
     if (!::topSuraCalligraphy.isInitialized || page < 1) return
     val suraNum = quranDisplayData.safelyGetSuraOnPage(page)
-    val tf = SuraCalligraphyUtil.typeface(this)
-    if (tf != null && suraNum in 1..114) {
-      topSuraCalligraphy.typeface = tf
-      topSuraCalligraphy.text = SuraCalligraphyUtil.suraGlyph(suraNum)
-    } else {
+    if (!SuraCalligraphyUtil.applyCompact(topSuraCalligraphy, suraNum, 17.5f)) {
+      SuraCalligraphyUtil.resetLineSpacing(topSuraCalligraphy)
       topSuraCalligraphy.typeface = android.graphics.Typeface.DEFAULT_BOLD
+      topSuraCalligraphy.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15f)
       topSuraCalligraphy.text = quranDisplayData.getSuraNameFromPage(this, page, true)
     }
 
