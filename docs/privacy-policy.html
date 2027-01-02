@@ -147,16 +147,16 @@
   <div class="wrap">
     <div class="hero">
       <div class="hero-top">
-        <span class="badge"><img src="icon.png" alt="" width="22" height="22" style="border-radius: 6px;" /> تطبيق القرآن الكريم • com.quran2 • v1.0.0.0</span>
+        <span class="badge"><img src="icon.png" alt="" width="22" height="22" style="border-radius: 6px;" /> تطبيق القرآن الكريم • com.quran2 • v1.0.0.2</span>
         <div class="lang-switch">
           <button id="btn-ar" class="lang-btn active" onclick="setLang('ar')">العربية</button>
           <button id="btn-en" class="lang-btn" onclick="setLang('en')">English</button>
         </div>
       </div>
       <h1 id="page-title">سياسة الخصوصية</h1>
-      <p class="meta" id="page-meta">آخر تحديث: 26 ديسمبر 2026 • مطوّر التطبيق: Med1200</p>
+      <p class="meta" id="page-meta">آخر تحديث: 2 يناير 2027 • مطوّر التطبيق: Med1200</p>
       <div class="highlight" id="page-summary">
-        ملخص سريع: تطبيق القرآن الكريم لا يجمع أي بيانات شخصية، لا يحتوي على إعلانات، لا يتتبع المستخدمين، ولا يشارك أي معلومات مع أطراف ثالثة.
+        ملخص سريع: تطبيق القرآن الكريم لا يجمع أي بيانات شخصية، لا يسجّل أو يحفظ صوتك، لا يحتوي على إعلانات، لا يتتبع المستخدمين، ولا يشارك أي معلومات مع أطراف ثالثة.
       </div>
     </div>
 
@@ -179,6 +179,7 @@
           <li>لا نطلب اسماً أو بريداً إلكترونياً أو رقم هاتف أو موقعاً جغرافياً.</li>
           <li>لا نستخدم أدوات تتبّع أو تحليلات سلوكية أو شبكات إعلانية.</li>
           <li>لا يتم إرسال نشاط قراءتك أو علاماتك المرجعية أو إعداداتك إلى أي خادم خارجي.</li>
+          <li>لا نقوم بتسجيل أو حفظ أو رفع أي مقاطع صوتية لتلاوتك على أي خوادم خاصة بنا.</li>
         </ul>
       </section>
 
@@ -190,15 +191,28 @@
       </section>
 
       <section class="card">
-        <h2>4. الاتصال بالإنترنت والمحتوى الاختياري</h2>
+        <h2>4. الميكروفون وخاصية التلاوة وتحديد الكلمات (اختيارية)</h2>
         <p>
-          يستخدم التطبيق الاتصال بالإنترنت <strong>فقط عند طلبك</strong> لتحميل ملفات التلاوات الصوتية أو قواعد بيانات التفاسير والترجمات من خوادم المحتوى القرآني الموثوقة (مثل خوادم التلاوات والتفاسير العامة). لا يتم إرسال أي بيانات تعريفية شخصية مع هذه الطلبات.
+          يوفر التطبيق ميزة اختيارية تتيح للمستخدم القراءة بصوته ليقوم التطبيق بتظليل الكلمات لحظياً أثناء التلاوة.
+        </p>
+        <ul>
+          <li><strong>التفعيل بطلب المستخدم فقط:</strong> لا يتم تشغيل الميكروفون أبداً في الخلفية أو تلقائياً، بل فقط عندما يختار المستخدم وضع «التلاوة وتحديد الكلمات» ويمنح إذن الميكروفون صراحةً.</li>
+          <li><strong>معالجة فورية بدون حفظ:</strong> يُستخدم الصوت لحظياً عبر خدمة التعرّف الصوتي المدمجة في نظام أندرويد (<code>SpeechRecognizer</code>) لمطابقة الكلمات مع نص الصفحة الحالية فقط، ولا يقوم التطبيق بتسجيل أو تخزين أو مشاركة أي ملفات صوتية أو نصوص صوتية.</li>
+          <li><strong>اختياري بالكامل:</strong> يمكنك رفض إذن الميكروفون أو إيقافه في أي وقت من إعدادات جهازك، وستبقى جميع ميزات قراءة المصحف والاستماع للقراء والتفسير تعمل بشكل كامل.</li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2>5. الاتصال بالإنترنت والمحتوى الاختياري</h2>
+        <p>
+          يستخدم التطبيق الاتصال بالإنترنت <strong>فقط عند طلبك</strong> لتحميل ملفات التلاوات الصوتية أو قواعد بيانات التفاسير والترجمات من خوادم المحتوى القرآني الموثوقة (أو عند استخدام خدمة التعرّف الصوتي للنظام إذا لم تكن حزمة اللغة العربية محمّلة محلياً على جهازك). لا يتم إرسال أي بيانات تعريفية شخصية مع هذه الطلبات.
         </p>
       </section>
 
       <section class="card">
-        <h2>5. الأذونات المستخدمة في التطبيق</h2>
+        <h2>6. الأذونات المستخدمة في التطبيق</h2>
         <ul>
+          <li><strong>الميكروفون (RECORD_AUDIO — اختياري):</strong> يُستخدم فقط عند تفعيل ميزة «التلاوة وتحديد الكلمات» للاستماع اللحظي لتلاوتك وتظليل الكلمات أثناء القراءة دون تسجيل أو حفظ الصوت.</li>
           <li><strong>الإنترنت وحالة الشبكة (INTERNET / ACCESS_NETWORK_STATE):</strong> لتحميل التلاوات الصوتية والتفاسير والترجمات عند اختيارك لذلك فقط.</li>
           <li><strong>التشغيل في الخلفية والإشعارات (FOREGROUND_SERVICE / MEDIA_PLAYBACK / DATA_SYNC / POST_NOTIFICATIONS / WAKE_LOCK):</strong> لاستمرار تشغيل التلاوة الصوتية عند إغلاق الشاشة والتحكم بها من شريط الإشعارات، وإكمال تنزيل الملفات الصوتية أو التفاسير في الخلفية.</li>
           <li><strong>التخزين (على إصدارات أندرويد 10 وما دون فقط):</strong> لحفظ ملفات التلاوات والتفاسير المحمّلة محلياً للاستخدام دون إنترنت.</li>
@@ -206,21 +220,21 @@
       </section>
 
       <section class="card">
-        <h2>6. خصوصية الأطفال</h2>
+        <h2>7. خصوصية الأطفال</h2>
         <p>
           التطبيق مناسب لجميع الأعمار، ولا يجمع أي بيانات من الأطفال أو البالغين على حد سواء، وخالٍ تماماً من الإعلانات أو المحتوى غير الملائم.
         </p>
       </section>
 
       <section class="card">
-        <h2>7. حذف البيانات</h2>
+        <h2>8. حذف البيانات</h2>
         <p>
           بما أن جميع البيانات تُحفظ محلياً على جهازك فقط، يمكنك حذفها بالكامل في أي وقت عبر مسح بيانات التطبيق من إعدادات جهاز أندرويد أو بإلغاء تثبيت التطبيق.
         </p>
       </section>
 
       <section class="card">
-        <h2>8. التعديلات على سياسة الخصوصية والتواصل معنا</h2>
+        <h2>9. التعديلات على سياسة الخصوصية والتواصل معنا</h2>
         <p>
           قد نقوم بتحديث سياسة الخصوصية عند إضافة ميزات جديدة، وسيتم نشر أي تحديث في هذه الصفحة مع تاريخ التحديث الجديد.
         </p>
@@ -255,6 +269,7 @@
           <li>No name, email address, phone number, device identifier, or location is collected.</li>
           <li>No advertising SDKs, analytics trackers, or third-party profiling services are included.</li>
           <li>Your reading history, bookmarks, tags, and preferences never leave your device to our servers.</li>
+          <li>We never record, store, or upload your voice audio to our servers.</li>
         </ul>
       </section>
 
@@ -266,15 +281,28 @@
       </section>
 
       <section class="card">
-        <h2>4. Optional Downloads &amp; Network Usage</h2>
+        <h2>4. Microphone &amp; Live Voice Recitation Tracking (Optional)</h2>
         <p>
-          Internet access is used solely when you choose to stream or download Quran audio recitations or Tafsir/Translation databases from public Quranic content mirrors. No personal information is transmitted with these requests.
+          The app includes an optional interactive recitation feature that listens while you recite and highlights each Quranic word in real time on the Mushaf page.
+        </p>
+        <ul>
+          <li><strong>User-Initiated Only:</strong> The microphone is never accessed automatically or in the background; it is activated solely when you explicitly select the live voice recitation mode and grant the microphone permission.</li>
+          <li><strong>Real-Time Processing Without Storage:</strong> Spoken audio is processed transiently via Android's built-in system speech recognition service (<code>SpeechRecognizer</code>) solely to align words on the current page. The app does not record, save, transmit to developer servers, or share any audio recordings or transcripts.</li>
+          <li><strong>Fully Optional:</strong> You may decline or revoke microphone permission at any time in Android Settings; all Mushaf reading, Qari audio playback, Tafsir, and bookmark features continue to work normally.</li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2>5. Optional Downloads &amp; Network Usage</h2>
+        <p>
+          Internet access is used solely when you choose to stream or download Quran audio recitations or Tafsir/Translation databases from public Quranic content mirrors (or by Android's system speech recognition service if offline Arabic speech models are not installed on your device). No personal information is transmitted with these requests.
         </p>
       </section>
 
       <section class="card">
-        <h2>5. Permissions Explained</h2>
+        <h2>6. Permissions Explained</h2>
         <ul>
+          <li><strong>Microphone (RECORD_AUDIO — Optional):</strong> Used exclusively when you start the optional live voice recitation feature to highlight Quranic words as you read; no audio is recorded or saved.</li>
           <li><strong>Internet &amp; Network State:</strong> Used exclusively for optional audio streaming/downloads and Tafsir/Translation downloads.</li>
           <li><strong>Foreground Service, Media Playback, Wake Lock &amp; Notifications:</strong> Used to keep audio recitation playing smoothly while the screen is off, provide playback media controls, and complete requested downloads reliably.</li>
           <li><strong>Legacy Storage (Android 10 and below only):</strong> Used to store downloaded recitations and translations locally for offline playback.</li>
@@ -282,21 +310,21 @@
       </section>
 
       <section class="card">
-        <h2>6. Children's Privacy</h2>
+        <h2>7. Children's Privacy</h2>
         <p>
           This app is safe for all ages. It contains no advertisements, no social features, and collects zero personal data from children or adults.
         </p>
       </section>
 
       <section class="card">
-        <h2>7. Data Deletion</h2>
+        <h2>8. Data Deletion</h2>
         <p>
           Because all preferences and bookmarks are stored locally on your device, you can permanently delete all app data at any time via Android Settings (Clear Storage) or by uninstalling the app.
         </p>
       </section>
 
       <section class="card">
-        <h2>8. Changes &amp; Contact</h2>
+        <h2>9. Changes &amp; Contact</h2>
         <p>
           We may update this Privacy Policy if future features require changes. Updates will be published on this page with an updated revision date.
         </p>
@@ -313,7 +341,7 @@
     </div>
 
     <footer>
-      © 2026 Quran App (com.quran2) — Med1200
+      © 2027 Quran App (com.quran2) — Med1200
     </footer>
   </div>
 
@@ -328,11 +356,11 @@
       document.getElementById('btn-en').classList.toggle('active', !isAr);
       document.getElementById('page-title').textContent = isAr ? 'سياسة الخصوصية' : 'Privacy Policy';
       document.getElementById('page-meta').textContent = isAr
-        ? 'آخر تحديث: 26 ديسمبر 2026 • مطوّر التطبيق: Med1200'
-        : 'Last updated: December 26, 2026 • Developer: Med1200';
+        ? 'آخر تحديث: 2 يناير 2027 • مطوّر التطبيق: Med1200'
+        : 'Last updated: January 2, 2027 • Developer: Med1200';
       document.getElementById('page-summary').textContent = isAr
-        ? 'ملخص سريع: تطبيق القرآن الكريم لا يجمع أي بيانات شخصية، لا يحتوي على إعلانات، لا يتتبع المستخدمين، ولا يشارك أي معلومات مع أطراف ثالثة.'
-        : 'Quick Summary: This Quran app collects zero personal data, contains no ads, does not track users, and never shares data with third parties.';
+        ? 'ملخص سريع: تطبيق القرآن الكريم لا يجمع أي بيانات شخصية، لا يسجّل أو يحفظ صوتك، لا يحتوي على إعلانات، لا يتتبع المستخدمين، ولا يشارك أي معلومات مع أطراف ثالثة.'
+        : 'Quick Summary: This Quran app collects zero personal data, never records or stores your voice, contains no ads, does not track users, and never shares data with third parties.';
     }
   </script>
 </body>
