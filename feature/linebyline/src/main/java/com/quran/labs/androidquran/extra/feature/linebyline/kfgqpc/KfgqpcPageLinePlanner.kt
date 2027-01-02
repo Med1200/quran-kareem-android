@@ -150,6 +150,7 @@ object KfgqpcPageLinePlanner {
       }
       rows.addAll(
         partitionSectionLines(
+          page = page,
           sectionVerses = section.verses,
           isCentered = isCenteredPage,
           measureTokenWidth = measureTokenWidth,
@@ -273,6 +274,7 @@ object KfgqpcPageLinePlanner {
   }
 
   private fun partitionSectionLines(
+    page: Int,
     sectionVerses: List<MutableVerseSlot>,
     isCentered: Boolean,
     measureTokenWidth: (String) -> Float,
@@ -350,8 +352,8 @@ object KfgqpcPageLinePlanner {
       }
     }
 
-    val chosenSlices = solveConstrainedDp(units, firstLine, numLines, spaceWidth, strict = true)
-      ?: solveConstrainedDp(units, firstLine, numLines, spaceWidth, strict = false)
+    val chosenSlices = solveConstrainedDp(page, units, firstLine, numLines, spaceWidth, strict = true)
+      ?: solveConstrainedDp(page, units, firstLine, numLines, spaceWidth, strict = false)
 
     if (chosenSlices == null) {
       // Ultimate safe even partition fallback
@@ -378,7 +380,32 @@ object KfgqpcPageLinePlanner {
     }
   }
 
+  /**
+   * Canonical circular/medallion line-width profile for the two opening pages
+   * of the Madinah Mushaf (Al-Fatihah on page 1 and opening of Al-Baqarah on page 2),
+   * narrower at top and bottom and fullest across the middle lines.
+   */
+  private fun openingLineTargetWeight(page: Int, lineNumber: Int): Float = when (page) {
+    1 -> when (lineNumber) {
+      2 -> 0.72f
+      3 -> 0.80f
+      4, 5, 6 -> 1.00f
+      7 -> 0.76f
+      8 -> 0.42f
+      else -> 1.00f
+    }
+    2 -> when (lineNumber) {
+      3 -> 0.78f
+      4, 5, 6 -> 1.00f
+      7 -> 0.78f
+      8 -> 0.52f
+      else -> 1.00f
+    }
+    else -> 1.00f
+  }
+
   private fun solveConstrainedDp(
+    page: Int,
     units: List<DpUnit>,
     firstLine: Int,
     numLines: Int,
@@ -396,7 +423,19 @@ object KfgqpcPageLinePlanner {
       return (prefix[j] - prefix[i]) + max(0, j - i - 1) * spaceWidth
     }
 
-    val targetW = (prefix[m] + max(0, m - numLines) * spaceWidth) / numLines.toFloat()
+    val totalW = prefix[m] + max(0, m - numLines) * spaceWidth
+    val lineTargets = FloatArray(numLines)
+    if (page <= 2) {
+      val weights = FloatArray(numLines) { l -> openingLineTargetWeight(page, firstLine + l) }
+      val weightSum = weights.sum().coerceAtLeast(0.001f)
+      for (l in 0 until numLines) {
+        lineTargets[l] = totalW * (weights[l] / weightSum)
+      }
+    } else {
+      val uniformTarget = totalW / numLines.toFloat()
+      lineTargets.fill(uniformTarget)
+    }
+
     val inf = Float.POSITIVE_INFINITY
     val dp = Array(numLines + 1) { FloatArray(m + 1) { inf } }
     val parent = Array(numLines + 1) { IntArray(m + 1) { -1 } }
@@ -404,6 +443,7 @@ object KfgqpcPageLinePlanner {
 
     for (l in 0 until numLines) {
       val actualLine = firstLine + l
+      val targetW = lineTargets[l]
       for (i in 0 until m) {
         val baseCost = dp[l][i]
         if (!baseCost.isFinite()) continue

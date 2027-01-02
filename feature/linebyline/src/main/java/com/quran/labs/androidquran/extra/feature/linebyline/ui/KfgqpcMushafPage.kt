@@ -520,7 +520,7 @@ private fun computeMushafPageLayout(
 
   val isOpeningPage = page <= 2
   val boardHeightPx = if (isOpeningPage) {
-    min(availHeightPx, availHeightPx * 0.78f)
+    min(availHeightPx * 0.76f, availWidthPx * 1.18f)
   } else {
     availHeightPx
   }
@@ -553,7 +553,7 @@ private fun computeMushafPageLayout(
               gapWeights += if (tok.isAyahMarker) KfgqpcPageLinePlanner.MARKER_GAP_WEIGHT else 1f
             }
           }
-          val minGapFactor = if (row.isCentered) 0.75f else 0.44f
+          val minGapFactor = if (row.isCentered) 0.90f else 0.44f
           val req = wordsW + gapWeights * spaceAt100 * minGapFactor
           if (req > maxRequiredAt100) maxRequiredAt100 = req
         }
@@ -561,14 +561,14 @@ private fun computeMushafPageLayout(
     }
   }
 
-  val fitWidthFontPx = REF_FONT_PX * (availWidthPx * 0.996f) / maxRequiredAt100
+  val fitWidthFontPx = REF_FONT_PX * (availWidthPx * if (isOpeningPage) 0.97f else 0.996f) / maxRequiredAt100
   val verticalCapPx = if (isOpeningPage) {
-    rowHeightPx * min(0.56f, (REF_FONT_PX / glyphSpan100) * 0.98f)
+    rowHeightPx * min(0.58f, (REF_FONT_PX / glyphSpan100) * 1.00f)
   } else {
     rowHeightPx * min(0.66f, (REF_FONT_PX / glyphSpan100) * 1.12f)
   }
   val canonicalWidthCapPx = if (isOpeningPage) {
-    availWidthPx / 13.5f
+    availWidthPx / 12.6f
   } else {
     availWidthPx / 16.0f
   }
@@ -651,17 +651,23 @@ private fun computeMushafPageLayout(
               if (idx == 0) {
                 0f
               } else {
-                verseSpacePx * if (tokens[idx].isAyahMarker) {
+                verseSpacePx * 0.90f * if (tokens[idx].isAyahMarker) {
                   KfgqpcPageLinePlanner.MARKER_GAP_WEIGHT
                 } else {
                   1f
                 }
               }
             }
-            val totalW = wordsW + gaps.sum()
+            val gapsSum = gaps.sum()
+            val gapScale = if (gapsSum > 0f && wordsW + gapsSum > availWidthPx) {
+              ((availWidthPx - wordsW).coerceAtLeast(0f) / gapsSum).coerceIn(0f, 1f)
+            } else {
+              1f
+            }
+            val totalW = wordsW + gapsSum * gapScale
             var cursorRight = (availWidthPx + totalW) * 0.5f
             for (i in 0 until k) {
-              if (i > 0) cursorRight -= gaps[i]
+              if (i > 0) cursorRight -= gaps[i] * gapScale
               val rightX = cursorRight
               val leftX = rightX - widths[i]
               words.add(PositionedWord(tokens[i], leftX, rightX, baselineY))

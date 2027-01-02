@@ -107,4 +107,52 @@ class KfgqpcPageLinePlannerTest {
       }
     }
   }
+
+  @Test
+  fun page1FatihahMatchesAuthenticMadinahMedallionLines() {
+    val pages = loadQdbPages(File(resolveAssetsDir(), "hafs.qdb"))
+    val rows = KfgqpcPageLinePlanner.planPage(
+      page = 1,
+      verses = pages.getValue(1),
+      measureTokenWidth = ::approxMeasure,
+      spaceWidth = 22f
+    )
+
+    assertThat(rows).hasSize(8)
+    assertThat(rows[0]).isEqualTo(KfgqpcPageRow.SuraHeaderRow(1))
+
+    val verseLines = rows.drop(1).map { row ->
+      val vRow = row as KfgqpcPageRow.VerseTextRow
+      assertThat(vRow.isCentered).isTrue()
+      vRow.tokens.joinToString(" ") { it.text }
+    }
+
+    assertThat(verseLines).containsExactly(
+      "بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ ١",
+      "ٱلۡحَمۡدُ لِلَّهِ رَبِّ ٱلۡعَٰلَمِينَ ٢",
+      "ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ ٣ مَٰلِكِ يَوۡمِ ٱلدِّينِ ٤",
+      "إِيَّاكَ نَعۡبُدُ وَإِيَّاكَ نَسۡتَعِينُ ٥ ٱهۡدِنَا",
+      "ٱلصِّرَٰطَ ٱلۡمُسۡتَقِيمَ ٦ صِرَٰطَ ٱلَّذِينَ أَنۡعَمۡتَ",
+      "عَلَيۡهِمۡ غَيۡرِ ٱلۡمَغۡضُوبِ عَلَيۡهِمۡ",
+      "وَلَا ٱلضَّآلِّينَ ٧"
+    ).inOrder()
+  }
+
+  @Test
+  fun page2BaqarahMatchesAuthenticMadinahMedallionLines() {
+    val pages = loadQdbPages(File(resolveAssetsDir(), "hafs.qdb"))
+    val rows = KfgqpcPageLinePlanner.planPage(
+      page = 2,
+      verses = pages.getValue(2),
+      measureTokenWidth = ::approxMeasure,
+      spaceWidth = 22f
+    )
+
+    assertThat(rows).hasSize(8)
+    assertThat(rows[0]).isEqualTo(KfgqpcPageRow.SuraHeaderRow(2))
+    assertThat(rows[1]).isInstanceOf(KfgqpcPageRow.BasmalahRow::class.java)
+
+    val lastLine = (rows[7] as KfgqpcPageRow.VerseTextRow).tokens.joinToString(" ") { it.text }
+    assertThat(lastLine).isEqualTo("هُمُ ٱلۡمُفۡلِحُونَ ٥")
+  }
 }
