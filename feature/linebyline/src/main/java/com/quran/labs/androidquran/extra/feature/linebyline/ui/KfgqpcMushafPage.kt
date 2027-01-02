@@ -1,30 +1,25 @@
 package com.quran.labs.androidquran.extra.feature.linebyline.ui
 
+import android.graphics.ColorMatrixColorFilter
+import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.RectF
+import android.graphics.Typeface
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
 import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -32,90 +27,85 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.quran.data.model.SuraAyah
+import com.quran.labs.androidquran.extra.feature.linebyline.kfgqpc.KfgqpcLineToken
 import com.quran.labs.androidquran.extra.feature.linebyline.kfgqpc.KfgqpcMushafRepository
+import com.quran.labs.androidquran.extra.feature.linebyline.kfgqpc.KfgqpcPageLinePlanner
+import com.quran.labs.androidquran.extra.feature.linebyline.kfgqpc.KfgqpcPageRow
 import com.quran.labs.androidquran.extra.feature.linebyline.kfgqpc.KfgqpcVerse
 import com.quran.labs.androidquran.extra.feature.linebyline.model.DisplaySettings
 import com.quran.labs.androidquran.extra.feature.linebyline.model.DisplayText
 import com.quran.labs.androidquran.extra.feature.linebyline.ui.modifier.pageGradient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlin.math.abs
 import kotlin.math.ln1p
 import kotlin.math.min
 
-private val KFGQPC_DIACRITICS = Regex("[\\u0610-\\u061A\\u064B-\\u065F\\u0670\\u06D6-\\u06ED\\u0640]")
-private val KFGQPC_ALLAH_TARGETS = setOf(
-  "الله", "والله", "فالله", "بالله", "تالله", "ابالله", "االله", "فبالله", "وبالله",
-  "لله", "ولله", "فلله", "اللهم", "واللهم", "فاللهم"
+private const val REF_FONT_PX = 100f
+
+private data class PositionedWord(
+  val token: KfgqpcLineToken,
+  val leftX: Float,
+  val rightX: Float,
+  val baselineY: Float
 )
-private const val TAG_AYAH = "AYAH"
-private const val TAG_MARKER = "MARKER"
-private const val BASMALAH_TEXT = "بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ"
 
-private fun isAllahWord(rawToken: String): Boolean {
-  val norm = KFGQPC_DIACRITICS.replace(rawToken, "")
-    .replace('ٱ', 'ا')
-    .replace('آ', 'ا')
-    .replace('أ', 'ا')
-    .replace('إ', 'ا')
-    .replace("ء", "")
-  return norm in KFGQPC_ALLAH_TARGETS
+private sealed interface PositionedMushafRow {
+  val topY: Float
+  val bottomY: Float
+
+  data class Header(
+    val sura: Int,
+    override val topY: Float,
+    override val bottomY: Float
+  ) : PositionedMushafRow
+
+  data class Basmalah(
+    val sura: Int,
+    val words: List<PositionedWord>,
+    override val topY: Float,
+    override val bottomY: Float
+  ) : PositionedMushafRow
+
+  data class VerseLine(
+    val lineNumber: Int,
+    val words: List<PositionedWord>,
+    override val topY: Float,
+    override val bottomY: Float
+  ) : PositionedMushafRow
 }
 
-private fun isBasmalahText(rawText: String): Boolean {
-  val norm = KFGQPC_DIACRITICS.replace(rawText, "")
-    .replace('ٱ', 'ا')
-    .replace('آ', 'ا')
-    .replace('أ', 'ا')
-    .replace('إ', 'ا')
-    .replace('\u00A0', ' ')
-    .trim()
-  return norm.startsWith("بسم الله")
-}
-
-private fun isFatihahBasmalahVerse(verse: KfgqpcVerse): Boolean {
-  return verse.sura == 1 && verse.ayah == 1 && isBasmalahText(verse.text)
-}
-
-private fun parseSuraAyahTag(tag: String): SuraAyah? {
-  val sep = tag.indexOf(':')
-  if (sep <= 0 || sep >= tag.lastIndex) return null
-  val sura = tag.substring(0, sep).toIntOrNull() ?: return null
-  val ayah = tag.substring(sep + 1).toIntOrNull() ?: return null
-  return SuraAyah(sura, ayah)
-}
+private data class ComputedPageLayout(
+  val fontPx: Float,
+  val basmalahFontPx: Float,
+  val rowHeightPx: Float,
+  val rows: List<PositionedMushafRow>
+)
 
 /**
- * Full-screen authentic Mushaf renderer powered by the 8 official KFGQPC Qira'at
+ * Full-screen authentic 15-line Mushaf renderer powered by the 8 official KFGQPC Qira'at
  * Sheikh Uthman Taha TTF fonts and verified 604-page Uthmani datasets.
+ *
+ * Every standard page (3..604) renders on an exact 15-line non-scrolling Mushaf grid
+ * with full right-to-left line justification so every line and every page ends cleanly
+ * at the left margin with the verse and its ayah marker.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -135,7 +125,6 @@ fun KfgqpcMushafPage(
   val context = LocalContext.current
   val density = LocalDensity.current
   val haptic = LocalHapticFeedback.current
-  val textMeasurer = rememberTextMeasurer()
   val isNightMode = displaySettings.isNightMode
   val bgBrightness = displaySettings.nightModeBackgroundBrightness
   val adjustedBrightness = (50 * ln1p(bgBrightness.toDouble()) + displaySettings.textBrightness).toInt()
@@ -150,7 +139,7 @@ fun KfgqpcMushafPage(
   val selectedAyahBg = if (isNightMode) Color(0x455EE5A3) else Color(0x3D6BA38A)
   val bookmarkedAyahBg = if (isNightMode) Color(0x2628C77E) else Color(0x1C1FA868)
 
-  val fontFamily = remember(editionId) { KfgqpcMushafRepository.getFontFamily(context, editionId) }
+  val editionTypeface = remember(editionId) { KfgqpcMushafRepository.getTypeface(context, editionId) }
   val suraTitleTypeface = remember { KfgqpcMushafRepository.getSuraTitleTypeface(context) }
   val suraTitleFont = remember { KfgqpcMushafRepository.getSuraTitleFontFamily(context) }
   val ornateBoldFont = remember { KfgqpcMushafRepository.getOrnateBoldFontFamily(context) }
@@ -168,7 +157,7 @@ fun KfgqpcMushafPage(
   }
 
   // Lock system bar insets independent of immersive bar visibility so toggling
-  // top/bottom bars never stretches or shrinks the Mushaf page layout.
+  // top/bottom bars never stretches or shrinks the 15-line Mushaf page layout.
   val orientation = LocalConfiguration.current.orientation
   val rawTopInset = WindowInsets.statusBarsIgnoringVisibility
     .union(WindowInsets.displayCutout)
@@ -184,56 +173,25 @@ fun KfgqpcMushafPage(
   val topInset = lockedTopInset
   val bottomInset = lockedBottomInset
 
-  // Group contiguous verses by Sura so each new Sura starting at ayah==1 gets its ornamental banner + Basmalah
-  val sections = remember(verses) {
-    val list = mutableListOf<Pair<Int, List<KfgqpcVerse>>>()
-    var curSura = -1
-    var curList = mutableListOf<KfgqpcVerse>()
-    for (v in verses) {
-      if (v.sura != curSura) {
-        if (curList.isNotEmpty()) list.add(curSura to curList)
-        curSura = v.sura
-        curList = mutableListOf(v)
-      } else {
-        curList.add(v)
-      }
-    }
-    if (curList.isNotEmpty()) list.add(curSura to curList)
-    list
-  }
-
-  val basmalahAnnotated = remember(allahRedColor) {
-    buildBasmalahAnnotated(BASMALAH_TEXT, allahRedColor)
-  }
-
-  val sectionAnnotatedTexts = remember(
-    sections,
-    activeAudioAyah,
-    activeAudioWord,
-    selectedAyah,
-    bookmarkedAyahs,
-    isNightMode
-  ) {
-    sections.map { (_, suraVerses) ->
-      buildVersesAnnotated(
-        verses = suraVerses,
-        activeAudioAyah = activeAudioAyah,
-        activeAudioWord = activeAudioWord,
-        selectedAyah = selectedAyah,
-        bookmarkedAyahs = bookmarkedAyahs,
-        allahRedColor = allahRedColor,
-        activeWordGreen = activeWordGreen,
-        activeWordBg = activeWordBg,
-        activeAyahBg = activeAyahBg,
-        selectedAyahBg = selectedAyahBg,
-        bookmarkedAyahBg = bookmarkedAyahBg
+  val plannedRows = remember(verses, editionTypeface, page) {
+    if (verses.isEmpty()) {
+      emptyList()
+    } else {
+      val refPaint = createTextPaint(editionTypeface, REF_FONT_PX)
+      val spaceW = refPaint.measureText(" ").coerceAtLeast(1f)
+      val widthCache = HashMap<String, Float>(256)
+      KfgqpcPageLinePlanner.planPage(
+        page = page,
+        verses = verses,
+        measureTokenWidth = { tok -> widthCache.getOrPut(tok) { refPaint.measureText(tok) } },
+        spaceWidth = spaceW
       )
     }
   }
 
-  val headerColorFilter = if (isNightMode) {
-    ColorFilter.colorMatrix(
-      ColorMatrix(
+  val nightBannerFilter = remember(isNightMode) {
+    if (isNightMode) {
+      ColorMatrixColorFilter(
         floatArrayOf(
           0.86f, 0f, 0f, 0f, 12f,
           0f, 0.94f, 0f, 0f, 18f,
@@ -241,20 +199,15 @@ fun KfgqpcMushafPage(
           0f, 0f, 0f, 0.92f, 0f
         )
       )
-    )
-  } else {
-    null
+    } else {
+      null
+    }
   }
 
   CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
     Column(
       modifier = bgModifier
         .fillMaxSize()
-        .clickable(
-          interactionSource = remember { MutableInteractionSource() },
-          indication = null,
-          onClick = onClick
-        )
         .padding(top = topInset + 4.dp, bottom = bottomInset + 4.dp)
     ) {
       // Top Mushaf Header (always fixed & protected)
@@ -277,7 +230,7 @@ fun KfgqpcMushafPage(
         )
       }
 
-      // Main Mushaf Body: fills 100% of available height between top header and bottom page number
+      // Main 15-Line Mushaf Body: fills 100% of height between top header and bottom page number
       BoxWithConstraints(
         modifier = Modifier
           .fillMaxWidth()
@@ -286,290 +239,216 @@ fun KfgqpcMushafPage(
       ) {
         val availWidthPx = constraints.maxWidth.coerceAtLeast(1)
         val availHeightPx = constraints.maxHeight.coerceAtLeast(1)
-        val bannerHeightDp = 46.dp
-        val bannerHeightPx = with(density) { bannerHeightDp.roundToPx() }
-        val smallGapPx = with(density) { 4.dp.roundToPx() }
-        val basmalahPadPx = with(density) { 6.dp.roundToPx() }
-        val sectionBottomPx = with(density) { 4.dp.roundToPx() }
-        val align = if (page <= 2) TextAlign.Center else TextAlign.Justify
+        val markerHitSlopPx = with(density) { 8.dp.toPx() }
+        val highlightPadXPx = with(density) { 3.dp.toPx() }
+        val highlightCornerPx = with(density) { 6.dp.toPx() }
 
-        val (fittedFontSp, fittedLineHeightSp) = remember(
-          sections,
-          editionId,
+        val computedLayout = remember(
+          plannedRows,
+          editionTypeface,
           page,
           availWidthPx,
           availHeightPx
         ) {
-          if (sections.isEmpty()) {
-            21f to (21f * 1.6f)
-          } else {
-            val plainTexts = sections.map { (_, suraVerses) ->
-              buildString {
-                suraVerses.forEachIndexed { vIdx, verse ->
-                  append(verse.text)
-                  if (vIdx < suraVerses.lastIndex) {
-                    append(if (isFatihahBasmalahVerse(verse)) "\n" else " ")
-                  }
-                }
-              }
-            }
-            val measureHeight: (Float, Float) -> Int = { fontSp, lineMult ->
-              var total = 0
-              sections.forEachIndexed { idx, (suraNum, suraVerses) ->
-                val startsSura = suraVerses.firstOrNull()?.ayah == 1
-                if (startsSura) {
-                  total += smallGapPx + bannerHeightPx
-                  val hasFatihahBasmalahAyah =
-                    suraNum == 1 && suraVerses.firstOrNull()?.let(::isFatihahBasmalahVerse) == true
-                  val showStandaloneBasmalah = suraNum != 9 && !hasFatihahBasmalahAyah
-                  if (showStandaloneBasmalah) {
-                    val basResult = textMeasurer.measure(
-                      text = BASMALAH_TEXT,
-                      style = TextStyle(
-                        fontFamily = fontFamily,
-                        fontSize = (fontSp * 0.94f).sp,
-                        lineHeight = (fontSp * 1.4f).sp,
-                        textAlign = TextAlign.Center
-                      ),
-                      constraints = Constraints(maxWidth = availWidthPx)
-                    )
-                    total += basResult.size.height + basmalahPadPx
-                  } else {
-                    total += smallGapPx
-                  }
-                }
-                val textResult = textMeasurer.measure(
-                  text = plainTexts[idx],
-                  style = TextStyle(
-                    fontFamily = fontFamily,
-                    fontSize = fontSp.sp,
-                    lineHeight = (fontSp * lineMult).sp,
-                    textAlign = align
-                  ),
-                  constraints = Constraints(maxWidth = availWidthPx)
-                )
-                total += textResult.size.height + sectionBottomPx
-              }
-              total
-            }
-
-            val fitsLayout: (Float, Float) -> Boolean = { fontSp, lineMult ->
-              var basmalahSingleLine = true
-              sections.forEach { (suraNum, suraVerses) ->
-                if (suraNum == 1 && suraVerses.firstOrNull()?.ayah == 1) {
-                  val firstVerse = suraVerses.first()
-                  val isAyah1Basmalah = isFatihahBasmalahVerse(firstVerse)
-                  val basText = if (isAyah1Basmalah) firstVerse.text else BASMALAH_TEXT
-                  val basFontSp = if (isAyah1Basmalah) fontSp else fontSp * 0.94f
-                  val basMeasure = textMeasurer.measure(
-                    text = basText,
-                    style = TextStyle(
-                      fontFamily = fontFamily,
-                      fontSize = basFontSp.sp,
-                      textAlign = TextAlign.Center
-                    ),
-                    constraints = Constraints(maxWidth = availWidthPx)
-                  )
-                  if (basMeasure.lineCount > 1) {
-                    basmalahSingleLine = false
-                  }
-                }
-              }
-              basmalahSingleLine && measureHeight(fontSp, lineMult) <= availHeightPx
-            }
-
-            // 1. Binary search largest fontSizeSp that fits vertically with authentic 1.52x line height
-            var lo = 13.5f
-            var hi = if (page <= 2) 30.0f else 34.0f
-            val baseLineMult = 1.52f
-            repeat(8) {
-              val mid = (lo + hi) * 0.5f
-              if (fitsLayout(mid, baseLineMult)) {
-                lo = mid
-              } else {
-                hi = mid
-              }
-            }
-            val bestFontSp = lo
-
-            // 2. For standard pages (3..604), expand line height cleanly to fill 97-100% of height
-            var bestLineMult = baseLineMult
-            if (page > 2) {
-              var mLo = baseLineMult
-              var mHi = 2.15f
-              repeat(6) {
-                val mMid = (mLo + mHi) * 0.5f
-                if (measureHeight(bestFontSp, mMid) <= availHeightPx) {
-                  mLo = mMid
-                } else {
-                  mHi = mMid
-                }
-              }
-              bestLineMult = mLo
-            }
-
-            bestFontSp to (bestFontSp * bestLineMult)
-          }
+          computeMushafPageLayout(
+            page = page,
+            rows = plannedRows,
+            typeface = editionTypeface,
+            availWidthPx = availWidthPx.toFloat(),
+            availHeightPx = availHeightPx.toFloat()
+          )
         }
 
-        Column(
+        val textArgb = textColor.toArgb()
+        val allahRedArgb = allahRedColor.toArgb()
+        val activeWordGreenArgb = activeWordGreen.toArgb()
+        val activeWordBgArgb = activeWordBg.toArgb()
+        val activeAyahBgArgb = activeAyahBg.toArgb()
+        val selectedAyahBgArgb = selectedAyahBg.toArgb()
+        val bookmarkedAyahBgArgb = bookmarkedAyahBg.toArgb()
+
+        val versePaint = remember(editionTypeface, computedLayout.fontPx) {
+          createTextPaint(editionTypeface, computedLayout.fontPx)
+        }
+        val basmalahPaint = remember(editionTypeface, computedLayout.basmalahFontPx) {
+          createTextPaint(editionTypeface, computedLayout.basmalahFontPx)
+        }
+        val bgPaint = remember {
+          Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+        }
+        val bannerPaint = remember(nightBannerFilter) {
+          Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+            colorFilter = nightBannerFilter
+          }
+        }
+        val titlePaint = remember(suraTitleTypeface) {
+          suraTitleTypeface?.let { tf ->
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+              typeface = tf
+              textAlign = Paint.Align.LEFT
+            }
+          }
+        }
+        val headerAndroidBitmap = remember(suraHeaderBitmap) { suraHeaderBitmap.asAndroidBitmap() }
+        val srcRect = remember(headerAndroidBitmap) {
+          Rect(0, 0, headerAndroidBitmap.width, headerAndroidBitmap.height)
+        }
+        val dstRect = remember { RectF() }
+        val titleBounds = remember { Rect() }
+        val bgRect = remember { RectF() }
+
+        Canvas(
           modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState()),
-          verticalArrangement = if (page <= 2) Arrangement.Center else Arrangement.SpaceBetween
+            .pointerInput(computedLayout, selectedAyah) {
+              detectTapGestures(
+                onLongPress = { offset ->
+                  val target = findAyahAtOffset(computedLayout, offset.x, offset.y)
+                  if (target != null) {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onAyahSelected(target)
+                  }
+                },
+                onTap = { offset ->
+                  val markerTarget = if (selectedAyah == null) {
+                    findMarkerAtOffset(computedLayout, offset.x, offset.y, markerHitSlopPx)
+                  } else {
+                    null
+                  }
+                  if (markerTarget != null) {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onAyahSelected(markerTarget)
+                  } else {
+                    onClick()
+                  }
+                }
+              )
+            }
         ) {
-          sections.forEachIndexed { idx, (suraNum, suraVerses) ->
-            Column(modifier = Modifier.fillMaxWidth()) {
-              val startsSura = suraVerses.firstOrNull()?.ayah == 1
-              if (startsSura) {
-                Spacer(modifier = Modifier.height(4.dp))
-                Box(
-                  modifier = Modifier
-                    .fillMaxWidth()
-                    .height(bannerHeightDp)
-                    .pointerInput(suraNum) {
-                      detectTapGestures(
-                        onLongPress = {
-                          haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                          onAyahSelected(SuraAyah(suraNum, 1))
-                        },
-                        onTap = { onClick() }
-                      )
-                    },
-                  contentAlignment = Alignment.Center
-                ) {
-                  Image(
-                    bitmap = suraHeaderBitmap,
-                    contentDescription = null,
-                    contentScale = ContentScale.FillBounds,
-                    colorFilter = headerColorFilter,
-                    modifier = Modifier.fillMaxSize()
-                  )
-                  if (suraTitleTypeface != null && suraNum in 1..114) {
-                    val glyph = remember(suraNum) { KfgqpcMushafRepository.suraCalligraphyGlyph(suraNum) }
-                    val inkArgb = textColor.toArgb()
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                      val w = size.width
-                      val h = size.height
-                      if (w > 0f && h > 0f && glyph.isNotEmpty()) {
-                        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                          typeface = suraTitleTypeface
-                          color = inkArgb
-                          textSize = h * 0.72f
-                          textAlign = android.graphics.Paint.Align.LEFT
-                        }
-                        val bounds = android.graphics.Rect()
-                        paint.getTextBounds(glyph, 0, glyph.length, bounds)
-                        val inkW = bounds.width().toFloat().coerceAtLeast(1f)
-                        val inkH = bounds.height().toFloat().coerceAtLeast(1f)
-                        // Exact inner white cartouche of chapter_hdr: x=[0.283..0.747], y=[0.114..0.886]
-                        val safeW = w * 0.39f
-                        val safeH = h * 0.56f
-                        val scale = min(safeW / inkW, safeH / inkH)
-                        paint.textSize = (paint.textSize * scale).coerceAtMost(h * 0.85f)
-                        paint.getTextBounds(glyph, 0, glyph.length, bounds)
-                        val centerX = w * 0.515f
-                        val centerY = h * 0.500f
-                        val drawX = centerX - (bounds.left + bounds.right) * 0.5f
-                        val drawY = centerY - (bounds.top + bounds.bottom) * 0.5f
-                        drawIntoCanvas { canvas ->
-                          canvas.nativeCanvas.drawText(glyph, drawX, drawY, paint)
-                        }
-                      }
+          if (computedLayout.rows.isEmpty()) return@Canvas
+
+          drawIntoCanvas { composeCanvas ->
+            val nativeCanvas = composeCanvas.nativeCanvas
+            val canvasWidth = size.width
+
+            for (row in computedLayout.rows) {
+              when (row) {
+                is PositionedMushafRow.Header -> {
+                  val slotH = row.bottomY - row.topY
+                  val vInset = slotH * 0.04f
+                  dstRect.set(0f, row.topY + vInset, canvasWidth, row.bottomY - vInset)
+                  nativeCanvas.drawBitmap(headerAndroidBitmap, srcRect, dstRect, bannerPaint)
+
+                  if (titlePaint != null && row.sura in 1..114) {
+                    val glyph = KfgqpcMushafRepository.suraCalligraphyGlyph(row.sura)
+                    val bannerH = dstRect.height()
+                    if (canvasWidth > 0f && bannerH > 0f && glyph.isNotEmpty()) {
+                      titlePaint.color = textArgb
+                      titlePaint.textSize = bannerH * 0.72f
+                      titlePaint.getTextBounds(glyph, 0, glyph.length, titleBounds)
+                      val inkW = titleBounds.width().toFloat().coerceAtLeast(1f)
+                      val inkH = titleBounds.height().toFloat().coerceAtLeast(1f)
+                      val safeW = canvasWidth * 0.39f
+                      val safeH = bannerH * 0.56f
+                      val scale = min(safeW / inkW, safeH / inkH)
+                      titlePaint.textSize = (titlePaint.textSize * scale).coerceAtMost(bannerH * 0.85f)
+                      titlePaint.getTextBounds(glyph, 0, glyph.length, titleBounds)
+                      val centerX = canvasWidth * 0.515f
+                      val centerY = dstRect.centerY()
+                      val drawX = centerX - (titleBounds.left + titleBounds.right) * 0.5f
+                      val drawY = centerY - (titleBounds.top + titleBounds.bottom) * 0.5f
+                      nativeCanvas.drawText(glyph, drawX, drawY, titlePaint)
                     }
                   }
                 }
 
-                // Standalone Basmalah on its own centered line for all Suras except At-Tawbah (9),
-                // and for Al-Fatihah editions where ayah 1:1 does not include Basmalah (Warsh/Qaloon/Doori/Soosi).
-                val hasFatihahBasmalahAyah =
-                  suraNum == 1 && suraVerses.firstOrNull()?.let(::isFatihahBasmalahVerse) == true
-                if (suraNum != 9 && !hasFatihahBasmalahAyah) {
-                  Text(
-                    text = basmalahAnnotated,
-                    style = TextStyle(
-                      fontFamily = fontFamily,
-                      fontSize = (fittedFontSp * 0.94f).sp,
-                      lineHeight = (fittedFontSp * 1.4f).sp,
-                      color = textColor,
-                      textAlign = TextAlign.Center
-                    ),
-                    modifier = Modifier
-                      .fillMaxWidth()
-                      .padding(top = 2.dp, bottom = 4.dp)
-                  )
-                } else {
-                  Spacer(modifier = Modifier.height(4.dp))
+                is PositionedMushafRow.Basmalah -> {
+                  for (pw in row.words) {
+                    basmalahPaint.color = if (pw.token.isAllahWord) allahRedArgb else textArgb
+                    nativeCanvas.drawText(pw.token.text, pw.leftX, pw.baselineY, basmalahPaint)
+                  }
+                }
+
+                is PositionedMushafRow.VerseLine -> {
+                  val words = row.words
+                  if (words.isEmpty()) continue
+                  val rowInsetY = (row.bottomY - row.topY) * 0.05f
+                  val bandTop = row.topY + rowInsetY
+                  val bandBottom = row.bottomY - rowInsetY
+
+                  // 1. Draw continuous per-ayah background highlights across contiguous spans on this line
+                  var idx = 0
+                  while (idx < words.size) {
+                    val tok = words[idx].token
+                    val ayahBgArgb = resolveAyahBgArgb(
+                      sura = tok.sura,
+                      ayah = tok.ayah,
+                      selectedAyah = selectedAyah,
+                      activeAudioAyah = activeAudioAyah,
+                      bookmarkedAyahs = bookmarkedAyahs,
+                      selectedBg = selectedAyahBgArgb,
+                      activeBg = activeAyahBgArgb,
+                      bookmarkedBg = bookmarkedAyahBgArgb
+                    )
+                    var endIdx = idx + 1
+                    while (
+                      endIdx < words.size &&
+                      words[endIdx].token.sura == tok.sura &&
+                      words[endIdx].token.ayah == tok.ayah
+                    ) {
+                      endIdx++
+                    }
+                    if (ayahBgArgb != 0) {
+                      // Words are ordered RTL (index 0 on right, endIdx-1 on left)
+                      val spanRight = words[idx].rightX + highlightPadXPx
+                      val spanLeft = words[endIdx - 1].leftX - highlightPadXPx
+                      bgPaint.color = ayahBgArgb
+                      bgRect.set(spanLeft, bandTop, spanRight, bandBottom)
+                      nativeCanvas.drawRoundRect(bgRect, highlightCornerPx, highlightCornerPx, bgPaint)
+                    }
+                    idx = endIdx
+                  }
+
+                  // 2. Draw active word pill & crisp shaped Arabic words
+                  for (pw in words) {
+                    val tok = pw.token
+                    val isPlayingThisAyah = activeAudioAyah != null &&
+                      activeAudioAyah.sura == tok.sura &&
+                      activeAudioAyah.ayah == tok.ayah
+                    val clampedTargetWord = if (
+                      isPlayingThisAyah &&
+                      activeAudioWord != null &&
+                      activeAudioWord > 0 &&
+                      tok.totalWordsInVerse > 0
+                    ) {
+                      activeAudioWord.coerceIn(1, tok.totalWordsInVerse)
+                    } else {
+                      null
+                    }
+                    val isActiveWord = !tok.isAyahMarker &&
+                      clampedTargetWord != null &&
+                      tok.wordIndexInVerse == clampedTargetWord
+
+                    if (isActiveWord) {
+                      bgPaint.color = activeWordBgArgb
+                      bgRect.set(
+                        pw.leftX - highlightPadXPx * 1.4f,
+                        bandTop,
+                        pw.rightX + highlightPadXPx * 1.4f,
+                        bandBottom
+                      )
+                      nativeCanvas.drawRoundRect(bgRect, highlightCornerPx, highlightCornerPx, bgPaint)
+                    }
+
+                    versePaint.color = when {
+                      tok.isAllahWord -> allahRedArgb
+                      isActiveWord -> activeWordGreenArgb
+                      else -> textArgb
+                    }
+                    nativeCanvas.drawText(tok.text, pw.leftX, pw.baselineY, versePaint)
+                  }
                 }
               }
-
-              val sectionText = sectionAnnotatedTexts.getOrElse(idx) { AnnotatedString("") }
-              val textLayoutResult = remember(idx, page, editionId) { mutableStateOf<TextLayoutResult?>(null) }
-              Text(
-                text = sectionText,
-                onTextLayout = { textLayoutResult.value = it },
-                style = TextStyle(
-                  fontFamily = fontFamily,
-                  fontSize = fittedFontSp.sp,
-                  lineHeight = fittedLineHeightSp.sp,
-                  color = textColor,
-                  textAlign = align
-                ),
-                modifier = Modifier
-                  .fillMaxWidth()
-                  .padding(bottom = 4.dp)
-                  .pointerInput(sectionText, selectedAyah) {
-                    detectTapGestures(
-                      onLongPress = { offset ->
-                        val layout = textLayoutResult.value ?: return@detectTapGestures
-                        val charIdx = layout.getOffsetForPosition(offset)
-                          .coerceIn(0, sectionText.length)
-                        val hit = sectionText
-                          .getStringAnnotations(TAG_AYAH, charIdx, charIdx)
-                          .firstOrNull()
-                          ?: sectionText
-                            .getStringAnnotations(
-                              TAG_AYAH,
-                              (charIdx - 1).coerceAtLeast(0),
-                              charIdx
-                            )
-                            .firstOrNull()
-                        val target = hit?.item?.let(::parseSuraAyahTag)
-                          ?: suraVerses.firstOrNull()?.let { SuraAyah(it.sura, it.ayah) }
-                        if (target != null) {
-                          haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                          onAyahSelected(target)
-                        }
-                      },
-                      onTap = { offset ->
-                        val layout = textLayoutResult.value
-                        val markerTarget = if (layout != null && selectedAyah == null) {
-                          val charIdx = layout.getOffsetForPosition(offset)
-                            .coerceIn(0, sectionText.length)
-                          sectionText
-                            .getStringAnnotations(TAG_MARKER, charIdx, charIdx)
-                            .firstOrNull()
-                            ?: sectionText
-                              .getStringAnnotations(
-                                TAG_MARKER,
-                                (charIdx - 1).coerceAtLeast(0),
-                                (charIdx + 1).coerceAtMost(sectionText.length)
-                              )
-                              .firstOrNull()
-                        } else {
-                          null
-                        }?.item?.let(::parseSuraAyahTag)
-
-                        if (markerTarget != null) {
-                          haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                          onAyahSelected(markerTarget)
-                        } else {
-                          onClick()
-                        }
-                      }
-                    )
-                  }
-              )
             }
           }
         }
@@ -597,126 +476,288 @@ fun KfgqpcMushafPage(
   }
 }
 
-private fun buildBasmalahAnnotated(text: String, allahRedColor: Color): AnnotatedString {
-  return buildAnnotatedString {
-    append(text)
-    var i = 0
-    val n = text.length
-    while (i < n) {
-      while (i < n && text[i].isWhitespace()) i++
-      val s = i
-      while (i < n && !text[i].isWhitespace()) i++
-      if (i > s && isAllahWord(text.substring(s, i))) {
-        addStyle(SpanStyle(color = allahRedColor), s, i)
-      }
-    }
+private fun createTextPaint(typeface: Typeface, textSizePx: Float): Paint {
+  return Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
+    this.typeface = typeface
+    this.textSize = textSizePx
+    this.textAlign = Paint.Align.LEFT
   }
 }
 
-private fun buildVersesAnnotated(
-  verses: List<KfgqpcVerse>,
-  activeAudioAyah: SuraAyah?,
-  activeAudioWord: Int?,
+private fun resolveAyahBgArgb(
+  sura: Int,
+  ayah: Int,
   selectedAyah: SuraAyah?,
+  activeAudioAyah: SuraAyah?,
   bookmarkedAyahs: Set<SuraAyah>,
-  allahRedColor: Color,
-  activeWordGreen: Color,
-  activeWordBg: Color,
-  activeAyahBg: Color,
-  selectedAyahBg: Color,
-  bookmarkedAyahBg: Color
-): AnnotatedString {
-  return buildAnnotatedString {
-    verses.forEachIndexed { vIdx, verse ->
-      val suraAyah = SuraAyah(verse.sura, verse.ayah)
-      val isPlayingAyah = activeAudioAyah != null &&
-        activeAudioAyah.sura == verse.sura &&
-        activeAudioAyah.ayah == verse.ayah
-      val isSelectedAyah = selectedAyah != null &&
-        selectedAyah.sura == verse.sura &&
-        selectedAyah.ayah == verse.ayah
-      val isBookmarked = suraAyah in bookmarkedAyahs
-      val ayahTag = "${verse.sura}:${verse.ayah}"
+  selectedBg: Int,
+  activeBg: Int,
+  bookmarkedBg: Int
+): Int {
+  return when {
+    selectedAyah != null && selectedAyah.sura == sura && selectedAyah.ayah == ayah -> selectedBg
+    activeAudioAyah != null && activeAudioAyah.sura == sura && activeAudioAyah.ayah == ayah -> activeBg
+    SuraAyah(sura, ayah) in bookmarkedAyahs -> bookmarkedBg
+    else -> 0
+  }
+}
 
-      val verseStart = length
-      val text = verse.text
-      append(text)
-      val verseEnd = length
+private fun computeMushafPageLayout(
+  page: Int,
+  rows: List<KfgqpcPageRow>,
+  typeface: Typeface,
+  availWidthPx: Float,
+  availHeightPx: Float
+): ComputedPageLayout {
+  if (rows.isEmpty()) {
+    return ComputedPageLayout(
+      fontPx = 40f,
+      basmalahFontPx = 37f,
+      rowHeightPx = availHeightPx / 15f,
+      rows = emptyList()
+    )
+  }
 
-      addStringAnnotation(TAG_AYAH, ayahTag, verseStart, verseEnd)
+  val isOpeningPage = page <= 2
+  val boardHeightPx = if (isOpeningPage) {
+    min(availHeightPx, availHeightPx * 0.78f)
+  } else {
+    availHeightPx
+  }
+  val topOffsetPx = if (isOpeningPage) (availHeightPx - boardHeightPx) * 0.5f else 0f
+  val rowHeightPx = boardHeightPx / rows.size.toFloat()
 
-      val bgColor = when {
-        isSelectedAyah -> selectedAyahBg
-        isPlayingAyah -> activeAyahBg
-        isBookmarked -> bookmarkedAyahBg
-        else -> null
+  // 1. Measure required horizontal span at reference 100px to guarantee 100% single-line fit
+  val refPaint = createTextPaint(typeface, REF_FONT_PX)
+  val spaceAt100 = refPaint.measureText(" ").coerceAtLeast(1f)
+  val fm100 = refPaint.fontMetrics
+  val glyphSpan100 = (-fm100.ascent + fm100.descent).coerceAtLeast(120f)
+
+  var maxRequiredAt100 = 1f
+  for (row in rows) {
+    when (row) {
+      is KfgqpcPageRow.SuraHeaderRow -> Unit
+      is KfgqpcPageRow.BasmalahRow -> {
+        val parts = row.text.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+        val wordsW = parts.sumOf { refPaint.measureText(it).toDouble() }.toFloat()
+        val basReq = (wordsW + (parts.size - 1).coerceAtLeast(0) * spaceAt100 * 0.85f) * 0.94f
+        if (basReq > maxRequiredAt100) maxRequiredAt100 = basReq
       }
-      if (bgColor != null) {
-        addStyle(SpanStyle(background = bgColor), verseStart, verseEnd)
-      }
-
-      // Compute verse word count when playing so Qira'at with +/-1 word stay smoothly clamped
-      val targetWord = if (isPlayingAyah && activeAudioWord != null && activeAudioWord > 0) {
-        var totalWords = 0
-        var k = 0
-        val len = text.length
-        while (k < len) {
-          while (k < len && (text[k].isWhitespace() || text[k] == '\u00A0')) k++
-          val s = k
-          while (k < len && !text[k].isWhitespace() && text[k] != '\u00A0') k++
-          if (k > s) {
-            val stripped = KFGQPC_DIACRITICS.replace(text.substring(s, k), "")
-            val isMark = stripped.all { it.isDigit() || it in '\u0660'..'\u0669' || it == '۝' }
-            if (!isMark) totalWords++
+      is KfgqpcPageRow.VerseTextRow -> {
+        if (row.tokens.isNotEmpty()) {
+          var wordsW = 0f
+          var gapWeights = 0f
+          row.tokens.forEachIndexed { idx, tok ->
+            wordsW += refPaint.measureText(tok.text)
+            if (idx > 0) {
+              gapWeights += if (tok.isAyahMarker) KfgqpcPageLinePlanner.MARKER_GAP_WEIGHT else 1f
+            }
           }
+          val minGapFactor = if (row.isCentered) 0.75f else 0.44f
+          val req = wordsW + gapWeights * spaceAt100 * minGapFactor
+          if (req > maxRequiredAt100) maxRequiredAt100 = req
         }
-        if (totalWords > 0) activeAudioWord.coerceIn(1, totalWords) else null
-      } else {
-        null
+      }
+    }
+  }
+
+  val fitWidthFontPx = REF_FONT_PX * (availWidthPx * 0.996f) / maxRequiredAt100
+  val verticalCapPx = if (isOpeningPage) {
+    rowHeightPx * min(0.56f, (REF_FONT_PX / glyphSpan100) * 0.98f)
+  } else {
+    rowHeightPx * min(0.66f, (REF_FONT_PX / glyphSpan100) * 1.12f)
+  }
+  val canonicalWidthCapPx = if (isOpeningPage) {
+    availWidthPx / 13.5f
+  } else {
+    availWidthPx / 16.0f
+  }
+
+  val fontPx = min(fitWidthFontPx, min(verticalCapPx, canonicalWidthCapPx)).coerceAtLeast(12f)
+  val basmalahFontPx = fontPx * 0.94f
+
+  val versePaint = createTextPaint(typeface, fontPx)
+  val verseFm = versePaint.fontMetrics
+  val verseSpacePx = versePaint.measureText(" ").coerceAtLeast(1f)
+
+  val basPaint = createTextPaint(typeface, basmalahFontPx)
+  val basFm = basPaint.fontMetrics
+  val basSpacePx = basPaint.measureText(" ").coerceAtLeast(1f)
+
+  val positionedRows = ArrayList<PositionedMushafRow>(rows.size)
+  rows.forEachIndexed { rowIdx, row ->
+    val topY = topOffsetPx + rowIdx * rowHeightPx
+    val bottomY = topY + rowHeightPx
+    val centerY = (topY + bottomY) * 0.5f
+
+    when (row) {
+      is KfgqpcPageRow.SuraHeaderRow -> {
+        positionedRows.add(
+          PositionedMushafRow.Header(
+            sura = row.sura,
+            topY = topY,
+            bottomY = bottomY
+          )
+        )
       }
 
-      // Scan words once: highlight active word clearly, while keeping fixed red for Lafz al-Jalalah
-      var wordIdx = 0
-      var i = 0
-      val n = text.length
-      while (i < n) {
-        while (i < n && (text[i].isWhitespace() || text[i] == '\u00A0')) i++
-        val ws = i
-        while (i < n && !text[i].isWhitespace() && text[i] != '\u00A0') i++
-        val we = i
-        if (we > ws) {
-          val tok = text.substring(ws, we)
-          val stripped = KFGQPC_DIACRITICS.replace(tok, "")
-          val isNumberOrMark = stripped.all { it.isDigit() || it in '\u0660'..'\u0669' || it == '۝' }
-          val absStart = verseStart + ws
-          val absEnd = verseStart + we
-          if (!isNumberOrMark) {
-            wordIdx++
-          } else {
-            val markerStart = (absStart - 1).coerceAtLeast(verseStart)
-            addStringAnnotation(TAG_MARKER, ayahTag, markerStart, absEnd)
-          }
-          val isActiveWord = targetWord != null && !isNumberOrMark && wordIdx == targetWord
-          if (isAllahWord(tok)) {
-            // Fixed red ALWAYS wins for Lafz al-Jalalah; add active background when currently recited
-            addStyle(
-              if (isActiveWord) {
-                SpanStyle(color = allahRedColor, background = activeWordBg)
+      is KfgqpcPageRow.BasmalahRow -> {
+        val parts = row.text.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+        val widths = FloatArray(parts.size) { basPaint.measureText(parts[it]) }
+        val gap = basSpacePx * 0.95f
+        val totalW = widths.sum() + (parts.size - 1).coerceAtLeast(0) * gap
+        val baselineY = centerY - (basFm.ascent + basFm.descent) * 0.5f
+        var cursorRight = (availWidthPx + totalW) * 0.5f
+        val words = ArrayList<PositionedWord>(parts.size)
+        for (i in parts.indices) {
+          if (i > 0) cursorRight -= gap
+          val rightX = cursorRight
+          val leftX = rightX - widths[i]
+          val tok = KfgqpcLineToken(
+            text = parts[i],
+            sura = row.sura,
+            ayah = 1,
+            wordIndexInVerse = 0,
+            totalWordsInVerse = 0,
+            isAyahMarker = false,
+            isAllahWord = KfgqpcPageLinePlanner.isAllahWord(parts[i])
+          )
+          words.add(PositionedWord(tok, leftX, rightX, baselineY))
+          cursorRight = leftX
+        }
+        positionedRows.add(
+          PositionedMushafRow.Basmalah(
+            sura = row.sura,
+            words = words,
+            topY = topY,
+            bottomY = bottomY
+          )
+        )
+      }
+
+      is KfgqpcPageRow.VerseTextRow -> {
+        val tokens = row.tokens
+        val k = tokens.size
+        val baselineY = centerY - (verseFm.ascent + verseFm.descent) * 0.5f
+        if (k == 0) {
+          positionedRows.add(PositionedMushafRow.VerseLine(row.lineNumber, emptyList(), topY, bottomY))
+        } else {
+          val widths = FloatArray(k) { versePaint.measureText(tokens[it].text) }
+          val wordsW = widths.sum()
+          val words = ArrayList<PositionedWord>(k)
+
+          if (row.isCentered || k == 1) {
+            val gaps = FloatArray(k) { idx ->
+              if (idx == 0) {
+                0f
               } else {
-                SpanStyle(color = allahRedColor)
-              },
-              absStart,
-              absEnd
-            )
-          } else if (isActiveWord) {
-            addStyle(SpanStyle(color = activeWordGreen, background = activeWordBg), absStart, absEnd)
+                verseSpacePx * if (tokens[idx].isAyahMarker) {
+                  KfgqpcPageLinePlanner.MARKER_GAP_WEIGHT
+                } else {
+                  1f
+                }
+              }
+            }
+            val totalW = wordsW + gaps.sum()
+            var cursorRight = (availWidthPx + totalW) * 0.5f
+            for (i in 0 until k) {
+              if (i > 0) cursorRight -= gaps[i]
+              val rightX = cursorRight
+              val leftX = rightX - widths[i]
+              words.add(PositionedWord(tokens[i], leftX, rightX, baselineY))
+              cursorRight = leftX
+            }
+          } else {
+            // Full right-to-left Mushaf justification: first word flush right (availWidthPx),
+            // final word / ayah marker flush left (0f).
+            val weights = FloatArray(k) { idx ->
+              if (idx == 0) {
+                0f
+              } else if (tokens[idx].isAyahMarker) {
+                KfgqpcPageLinePlanner.MARKER_GAP_WEIGHT
+              } else {
+                1f
+              }
+            }
+            val totalWeight = weights.sum().coerceAtLeast(0.001f)
+            val extraSpace = (availWidthPx - wordsW).coerceAtLeast(0f)
+            val unitGap = extraSpace / totalWeight
+            var cursorRight = availWidthPx
+            for (i in 0 until k) {
+              if (i > 0) cursorRight -= unitGap * weights[i]
+              if (i == k - 1) {
+                val leftX = 0f
+                val rightX = widths[i]
+                words.add(PositionedWord(tokens[i], leftX, rightX, baselineY))
+                cursorRight = leftX
+              } else {
+                val rightX = cursorRight
+                val leftX = rightX - widths[i]
+                words.add(PositionedWord(tokens[i], leftX, rightX, baselineY))
+                cursorRight = leftX
+              }
+            }
           }
+
+          positionedRows.add(
+            PositionedMushafRow.VerseLine(
+              lineNumber = row.lineNumber,
+              words = words,
+              topY = topY,
+              bottomY = bottomY
+            )
+          )
         }
       }
+    }
+  }
 
-      if (vIdx < verses.lastIndex) {
-        append(if (isFatihahBasmalahVerse(verse)) "\n" else " ")
+  return ComputedPageLayout(
+    fontPx = fontPx,
+    basmalahFontPx = basmalahFontPx,
+    rowHeightPx = rowHeightPx,
+    rows = positionedRows
+  )
+}
+
+private fun findMarkerAtOffset(
+  layout: ComputedPageLayout,
+  x: Float,
+  y: Float,
+  slopPx: Float
+): SuraAyah? {
+  val row = layout.rows.firstOrNull { y >= it.topY && y <= it.bottomY } ?: return null
+  if (row !is PositionedMushafRow.VerseLine) return null
+  val hit = row.words.firstOrNull { pw ->
+    pw.token.isAyahMarker && x >= (pw.leftX - slopPx) && x <= (pw.rightX + slopPx)
+  } ?: return null
+  return SuraAyah(hit.token.sura, hit.token.ayah)
+}
+
+private fun findAyahAtOffset(
+  layout: ComputedPageLayout,
+  x: Float,
+  y: Float
+): SuraAyah? {
+  if (layout.rows.isEmpty()) return null
+  val row = layout.rows.firstOrNull { y >= it.topY && y <= it.bottomY }
+    ?: layout.rows.minByOrNull { min(abs(y - it.topY), abs(y - it.bottomY)) }
+    ?: return null
+
+  return when (row) {
+    is PositionedMushafRow.Header -> SuraAyah(row.sura, 1)
+    is PositionedMushafRow.Basmalah -> SuraAyah(row.sura, 1)
+    is PositionedMushafRow.VerseLine -> {
+      if (row.words.isEmpty()) return null
+      val direct = row.words.firstOrNull { x >= it.leftX && x <= it.rightX }
+      val nearest = direct ?: row.words.minByOrNull { pw ->
+        when {
+          x < pw.leftX -> pw.leftX - x
+          x > pw.rightX -> x - pw.rightX
+          else -> 0f
+        }
       }
+      nearest?.let { SuraAyah(it.token.sura, it.token.ayah) }
     }
   }
 }
