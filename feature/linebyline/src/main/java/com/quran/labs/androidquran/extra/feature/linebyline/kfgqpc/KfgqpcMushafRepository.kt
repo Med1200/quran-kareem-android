@@ -1,8 +1,11 @@
 package com.quran.labs.androidquran.extra.feature.linebyline.kfgqpc
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Typeface
 import androidx.compose.ui.text.font.FontFamily
+import com.quran.labs.androidquran.extra.feature.linebyline.R
 import java.io.BufferedInputStream
 import java.io.DataInputStream
 import java.util.concurrent.ConcurrentHashMap
@@ -36,6 +39,8 @@ object KfgqpcMushafRepository {
   private val fontFamilyCache = ConcurrentHashMap<String, FontFamily>()
   private var suraTitleTypeface: Typeface? = null
   private var ornateBoldFontFamily: FontFamily? = null
+  @Volatile
+  private var ayahOrnamentBitmap: Bitmap? = null
 
   private val DIACRITICS_REGEX =
     Regex("[\\u0610-\\u061A\\u064B-\\u065F\\u0670\\u06D6-\\u06ED\\u0640\\u0653-\\u0655\\u06E5\\u06E6]")
@@ -90,6 +95,14 @@ object KfgqpcMushafRepository {
     }.getOrElse {
       getFontFamily(context, "hafs")
     }.also { ornateBoldFontFamily = it }
+  }
+
+  fun getAyahOrnamentBitmap(context: Context): Bitmap? {
+    return ayahOrnamentBitmap ?: synchronized(this) {
+      ayahOrnamentBitmap ?: runCatching {
+        BitmapFactory.decodeResource(context.applicationContext.resources, R.drawable.ic_ayah_ornament)
+      }.getOrNull()?.also { ayahOrnamentBitmap = it }
+    }
   }
 
   fun suraCalligraphyGlyph(sura: Int): String {

@@ -59,6 +59,13 @@ import kotlin.math.ln1p
 import kotlin.math.min
 
 private const val REF_FONT_PX = 100f
+// Halfway between regular (0%) and Android fake-bold (~4.2%) for authentic medium-bold Mushaf ink
+private const val MEDIUM_BOLD_STROKE_RATIO = 0.020f
+private const val MARKER_STROKE_RATIO = 0.007f
+private const val AYAH_ORNAMENT_ASPECT = 183f / 256f
+private const val AYAH_ORNAMENT_HEIGHT_RATIO = 1.38f
+private const val AYAH_ORNAMENT_WIDTH_RATIO = AYAH_ORNAMENT_HEIGHT_RATIO * AYAH_ORNAMENT_ASPECT
+private const val AYAH_ORNAMENT_OVAL_CENTER_Y = 0.548f
 
 private data class PositionedWord(
   val token: KfgqpcLineToken,
@@ -148,6 +155,7 @@ fun KfgqpcMushafPage(
   val suraTitleTypeface = remember { KfgqpcMushafRepository.getSuraTitleTypeface(context) }
   val suraTitleFont = remember { KfgqpcMushafRepository.getSuraTitleFontFamily(context) }
   val ornateBoldFont = remember { KfgqpcMushafRepository.getOrnateBoldFontFamily(context) }
+  val ayahOrnamentBitmap = remember { KfgqpcMushafRepository.getAyahOrnamentBitmap(context) }
 
   val verses = produceState<List<KfgqpcVerse>>(initialValue = emptyList(), key1 = editionId, key2 = page) {
     value = withContext(Dispatchers.IO) {
@@ -208,6 +216,20 @@ fun KfgqpcMushafPage(
       null
     }
   }
+  val nightOrnamentFilter = remember(isNightMode) {
+    if (isNightMode) {
+      ColorMatrixColorFilter(
+        floatArrayOf(
+          0.88f, 0f, 0f, 0f, 0f,
+          0f, 0.90f, 0f, 0f, 0f,
+          0f, 0f, 0.88f, 0f, 0f,
+          0f, 0f, 0f, 0.95f, 0f
+        )
+      )
+    } else {
+      null
+    }
+  }
 
   CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
     Column(
@@ -253,14 +275,16 @@ fun KfgqpcMushafPage(
           editionTypeface,
           page,
           availWidthPx,
-          availHeightPx
+          availHeightPx,
+          ayahOrnamentBitmap
         ) {
           computeMushafPageLayout(
             page = page,
             rows = plannedRows,
             typeface = editionTypeface,
             availWidthPx = availWidthPx.toFloat(),
-            availHeightPx = availHeightPx.toFloat()
+            availHeightPx = availHeightPx.toFloat(),
+            hasAyahOrnament = ayahOrnamentBitmap != null
           )
         }
 
@@ -277,10 +301,13 @@ fun KfgqpcMushafPage(
         val voiceAyahBgArgb = voiceAyahBg.toArgb()
 
         val versePaint = remember(editionTypeface, computedLayout.fontPx) {
-          createTextPaint(editionTypeface, computedLayout.fontPx)
+          createTextPaint(editionTypeface, computedLayout.fontPx, strokeRatio = MEDIUM_BOLD_STROKE_RATIO)
+        }
+        val markerPaint = remember(editionTypeface, computedLayout.fontPx) {
+          createTextPaint(editionTypeface, computedLayout.fontPx, strokeRatio = MARKER_STROKE_RATIO)
         }
         val basmalahPaint = remember(editionTypeface, computedLayout.basmalahFontPx) {
-          createTextPaint(editionTypeface, computedLayout.basmalahFontPx)
+          createTextPaint(editionTypeface, computedLayout.basmalahFontPx, strokeRatio = MEDIUM_BOLD_STROKE_RATIO)
         }
         val bgPaint = remember {
           Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
@@ -288,6 +315,19 @@ fun KfgqpcMushafPage(
         val bannerPaint = remember(nightBannerFilter) {
           Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
             colorFilter = nightBannerFilter
+          }
+        }
+        val ornamentPaint = remember(nightOrnamentFilter) {
+          Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+            colorFilter = nightOrnamentFilter
+          }
+        }
+        val ayahNumberPaint = remember {
+          Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
+            typeface = Typeface.DEFAULT_BOLD
+            style = Paint.Style.FILL
+            textAlign = Paint.Align.LEFT
+            color = 0xFF111827.toInt()
           }
         }
         val titlePaint = remember(suraTitleTypeface) {
@@ -302,8 +342,13 @@ fun KfgqpcMushafPage(
         val srcRect = remember(headerAndroidBitmap) {
           Rect(0, 0, headerAndroidBitmap.width, headerAndroidBitmap.height)
         }
+        val ornSrcRect = remember(ayahOrnamentBitmap) {
+          ayahOrnamentBitmap?.let { Rect(0, 0, it.width, it.height) }
+        }
         val dstRect = remember { RectF() }
+        val ornDstRect = remember { RectF() }
         val titleBounds = remember { Rect() }
+        val numBounds = remember { Rect() }
         val bgRect = remember { RectF() }
 
         Canvas(
@@ -488,13 +533,50 @@ fun KfgqpcMushafPage(
                       nativeCanvas.drawRoundRect(bgRect, highlightCornerPx, highlightCornerPx, bgPaint)
                     }
 
-                    versePaint.color = when {
-                      tok.isAllahWord -> allahRedArgb
-                      isActiveVoiceWord -> voiceWordTextArgb
-                      isActiveWord -> activeWordGreenArgb
-                      else -> textArgb
+                    if (tok.isAyahMarker && ayahOrnamentBitmap != null && ornSrcRect != null) {
+                      val slotH = (row.bottomY - row.topY).coerceAtLeast(1f)
+                      val tokenW = (pw.rightX - pw.leftX).coerceAtLeast(1f)
+                      val ornH = min(tokenW / AYAH_ORNAMENT_ASPECT, slotH * 0.90f)
+                      val ornW = ornH * AYAH_ORNAMENT_ASPECT
+                      val centerX = (pw.leftX + pw.rightX) * 0.5f
+                      val visualMidY = (row.topY + row.bottomY) * 0.50f
+                      val ornTop = (visualMidY - ornH * AYAH_ORNAMENT_OVAL_CENTER_Y)
+                        .coerceIn(row.topY, (row.bottomY - ornH).coerceAtLeast(row.topY))
+                      ornDstRect.set(
+                        centerX - ornW * 0.5f,
+                        ornTop,
+                        centerX + ornW * 0.5f,
+                        ornTop + ornH
+                      )
+                      nativeCanvas.drawBitmap(ayahOrnamentBitmap, ornSrcRect, ornDstRect, ornamentPaint)
+
+                      val numStr = toArabicIndicDigits(tok.ayah)
+                      ayahNumberPaint.textSize = (ornH * 0.29f).coerceAtLeast(8f)
+                      ayahNumberPaint.getTextBounds(numStr, 0, numStr.length, numBounds)
+                      val inkW = numBounds.width().toFloat().coerceAtLeast(1f)
+                      val inkH = numBounds.height().toFloat().coerceAtLeast(1f)
+                      val safeW = ornW * 0.66f
+                      val safeH = ornH * 0.29f
+                      val fitScale = min(1f, min(safeW / inkW, safeH / inkH))
+                      if (fitScale < 1f) {
+                        ayahNumberPaint.textSize = (ayahNumberPaint.textSize * fitScale).coerceAtLeast(7f)
+                        ayahNumberPaint.getTextBounds(numStr, 0, numStr.length, numBounds)
+                      }
+                      val ovalCenterX = ornDstRect.centerX()
+                      val ovalCenterY = ornDstRect.top + ornDstRect.height() * AYAH_ORNAMENT_OVAL_CENTER_Y
+                      val drawX = ovalCenterX - (numBounds.left + numBounds.right) * 0.5f
+                      val drawY = ovalCenterY - (numBounds.top + numBounds.bottom) * 0.5f
+                      nativeCanvas.drawText(numStr, drawX, drawY, ayahNumberPaint)
+                    } else {
+                      val activePaint = if (tok.isAyahMarker) markerPaint else versePaint
+                      activePaint.color = when {
+                        tok.isAllahWord -> allahRedArgb
+                        isActiveVoiceWord -> voiceWordTextArgb
+                        isActiveWord -> activeWordGreenArgb
+                        else -> textArgb
+                      }
+                      nativeCanvas.drawText(tok.text, pw.leftX, pw.baselineY, activePaint)
                     }
-                    nativeCanvas.drawText(tok.text, pw.leftX, pw.baselineY, versePaint)
                   }
                 }
               }
@@ -525,11 +607,23 @@ fun KfgqpcMushafPage(
   }
 }
 
-private fun createTextPaint(typeface: Typeface, textSizePx: Float): Paint {
+private fun createTextPaint(
+  typeface: Typeface,
+  textSizePx: Float,
+  strokeRatio: Float = 0f
+): Paint {
   return Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
     this.typeface = typeface
     this.textSize = textSizePx
     this.textAlign = Paint.Align.LEFT
+    if (strokeRatio > 0f) {
+      this.style = Paint.Style.FILL_AND_STROKE
+      this.strokeWidth = textSizePx * strokeRatio
+      this.strokeJoin = Paint.Join.ROUND
+      this.strokeCap = Paint.Cap.ROUND
+    } else {
+      this.style = Paint.Style.FILL
+    }
   }
 }
 
@@ -551,12 +645,34 @@ private fun resolveAyahBgArgb(
   }
 }
 
+private fun measureMushafTokenWidth(
+  tok: KfgqpcLineToken,
+  paint: Paint,
+  hasAyahOrnament: Boolean
+): Float {
+  return if (hasAyahOrnament && tok.isAyahMarker) {
+    paint.textSize * AYAH_ORNAMENT_WIDTH_RATIO
+  } else {
+    paint.measureText(tok.text)
+  }
+}
+
+private fun toArabicIndicDigits(number: Int): String {
+  val digits = number.toString()
+  val sb = StringBuilder(digits.length)
+  for (ch in digits) {
+    sb.append(if (ch in '0'..'9') ('\u0660' + (ch - '0')) else ch)
+  }
+  return sb.toString()
+}
+
 private fun computeMushafPageLayout(
   page: Int,
   rows: List<KfgqpcPageRow>,
   typeface: Typeface,
   availWidthPx: Float,
-  availHeightPx: Float
+  availHeightPx: Float,
+  hasAyahOrnament: Boolean
 ): ComputedPageLayout {
   if (rows.isEmpty()) {
     return ComputedPageLayout(
@@ -597,7 +713,7 @@ private fun computeMushafPageLayout(
           var wordsW = 0f
           var gapWeights = 0f
           row.tokens.forEachIndexed { idx, tok ->
-            wordsW += refPaint.measureText(tok.text)
+            wordsW += measureMushafTokenWidth(tok, refPaint, hasAyahOrnament)
             if (idx > 0) {
               gapWeights += if (tok.isAyahMarker) KfgqpcPageLinePlanner.MARKER_GAP_WEIGHT else 1f
             }
@@ -691,7 +807,7 @@ private fun computeMushafPageLayout(
         if (k == 0) {
           positionedRows.add(PositionedMushafRow.VerseLine(row.lineNumber, emptyList(), topY, bottomY))
         } else {
-          val widths = FloatArray(k) { versePaint.measureText(tokens[it].text) }
+          val widths = FloatArray(k) { measureMushafTokenWidth(tokens[it], versePaint, hasAyahOrnament) }
           val wordsW = widths.sum()
           val words = ArrayList<PositionedWord>(k)
 
