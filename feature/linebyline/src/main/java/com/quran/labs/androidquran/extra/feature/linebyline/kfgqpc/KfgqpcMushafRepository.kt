@@ -91,9 +91,13 @@ object KfgqpcMushafRepository {
 
   fun getOrnateBoldFontFamily(context: Context): FontFamily {
     return ornateBoldFontFamily ?: runCatching {
-      FontFamily(Typeface.createFromAsset(context.applicationContext.assets, "aref_ruqaa_bold.ttf"))
+      val tf = androidx.core.content.res.ResourcesCompat.getFont(
+        context.applicationContext,
+        com.quran.mobile.common.ui.core.R.font.amiri_bold
+      )
+      if (tf != null) FontFamily(tf) else FontFamily.Default
     }.getOrElse {
-      getFontFamily(context, "hafs")
+      FontFamily.Default
     }.also { ornateBoldFontFamily = it }
   }
 

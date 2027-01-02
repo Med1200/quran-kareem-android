@@ -40,7 +40,10 @@ object TypefaceManager {
   @JvmStatic
   fun getOrnateTypeface(context: Context): Typeface {
     return ornateTypeface ?: runCatching {
-      Typeface.createFromAsset(context.applicationContext.assets, "aref_ruqaa_regular.ttf")
+      androidx.core.content.res.ResourcesCompat.getFont(
+        context.applicationContext,
+        com.quran.mobile.common.ui.core.R.font.amiri_regular
+      ) ?: getUthmaniTypeface(context)
     }.getOrElse {
       getUthmaniTypeface(context)
     }.also { ornateTypeface = it }
@@ -49,7 +52,10 @@ object TypefaceManager {
   @JvmStatic
   fun getOrnateBoldTypeface(context: Context): Typeface {
     return ornateBoldTypeface ?: runCatching {
-      Typeface.createFromAsset(context.applicationContext.assets, "aref_ruqaa_bold.ttf")
+      androidx.core.content.res.ResourcesCompat.getFont(
+        context.applicationContext,
+        com.quran.mobile.common.ui.core.R.font.amiri_bold
+      ) ?: getOrnateTypeface(context)
     }.getOrElse {
       getOrnateTypeface(context)
     }.also { ornateBoldTypeface = it }

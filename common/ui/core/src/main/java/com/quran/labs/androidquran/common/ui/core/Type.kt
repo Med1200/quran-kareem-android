@@ -2,116 +2,125 @@ package com.quran.labs.androidquran.common.ui.core
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import com.quran.mobile.common.ui.core.R
 
-val Roboto = FontFamily.Default
+val AppAmiriFont = FontFamily(
+  Font(R.font.amiri_regular, FontWeight.Normal),
+  Font(R.font.amiri_regular, FontWeight.Medium),
+  Font(R.font.amiri_bold, FontWeight.SemiBold),
+  Font(R.font.amiri_bold, FontWeight.Bold)
+)
+
+val Roboto = AppAmiriFont
 
 val AppTypography = Typography(
   labelLarge = TextStyle(
-      fontFamily = Roboto,
-      fontWeight = FontWeight.Medium,
-      letterSpacing = 0.1.sp,
-      lineHeight = 20.sp,
-      fontSize = 14.sp
+    fontFamily = AppAmiriFont,
+    fontWeight = FontWeight.Medium,
+    letterSpacing = 0.sp,
+    lineHeight = 18.sp,
+    fontSize = 12.5.sp
   ),
   labelMedium = TextStyle(
-      fontFamily = Roboto,
-      fontWeight = FontWeight.Medium,
-      letterSpacing = 0.5.sp,
-      lineHeight = 16.sp,
-      fontSize = 12.sp
+    fontFamily = AppAmiriFont,
+    fontWeight = FontWeight.Medium,
+    letterSpacing = 0.sp,
+    lineHeight = 15.sp,
+    fontSize = 11.sp
   ),
   labelSmall = TextStyle(
-      fontFamily = Roboto,
-      fontWeight = FontWeight.Medium,
-      letterSpacing = 0.5.sp,
-      lineHeight = 16.sp,
-      fontSize = 11.sp
+    fontFamily = AppAmiriFont,
+    fontWeight = FontWeight.Medium,
+    letterSpacing = 0.sp,
+    lineHeight = 14.sp,
+    fontSize = 10.sp
   ),
   bodyLarge = TextStyle(
-      fontFamily = Roboto,
-      fontWeight = FontWeight.W400,
-      letterSpacing = 0.5.sp,
-      lineHeight = 24.sp,
-      fontSize = 16.sp
+    fontFamily = AppAmiriFont,
+    fontWeight = FontWeight.Normal,
+    letterSpacing = 0.sp,
+    lineHeight = 20.sp,
+    fontSize = 14.sp
   ),
   bodyMedium = TextStyle(
-      fontFamily = Roboto,
-      fontWeight = FontWeight.W400,
-      letterSpacing = 0.25.sp,
-      lineHeight = 20.sp,
-      fontSize = 14.sp
+    fontFamily = AppAmiriFont,
+    fontWeight = FontWeight.Normal,
+    letterSpacing = 0.sp,
+    lineHeight = 18.sp,
+    fontSize = 12.5.sp
   ),
   bodySmall = TextStyle(
-      fontFamily = Roboto,
-      fontWeight = FontWeight.W400,
-      letterSpacing = 0.4.sp,
-      lineHeight = 16.sp,
-      fontSize = 12.sp
+    fontFamily = AppAmiriFont,
+    fontWeight = FontWeight.Normal,
+    letterSpacing = 0.sp,
+    lineHeight = 15.sp,
+    fontSize = 11.sp
   ),
   headlineLarge = TextStyle(
-      fontFamily = Roboto,
-      fontWeight = FontWeight.W400,
-      letterSpacing = 0.sp,
-      lineHeight = 40.sp,
-      fontSize = 32.sp
+    fontFamily = AppAmiriFont,
+    fontWeight = FontWeight.Bold,
+    letterSpacing = 0.sp,
+    lineHeight = 32.sp,
+    fontSize = 24.sp
   ),
   headlineMedium = TextStyle(
-      fontFamily = Roboto,
-      fontWeight = FontWeight.W400,
-      letterSpacing = 0.sp,
-      lineHeight = 36.sp,
-      fontSize = 28.sp
+    fontFamily = AppAmiriFont,
+    fontWeight = FontWeight.Bold,
+    letterSpacing = 0.sp,
+    lineHeight = 28.sp,
+    fontSize = 20.sp
   ),
   headlineSmall = TextStyle(
-      fontFamily = Roboto,
-      fontWeight = FontWeight.W400,
-      letterSpacing = 0.sp,
-      lineHeight = 32.sp,
-      fontSize = 24.sp
+    fontFamily = AppAmiriFont,
+    fontWeight = FontWeight.Bold,
+    letterSpacing = 0.sp,
+    lineHeight = 24.sp,
+    fontSize = 18.sp
   ),
   displayLarge = TextStyle(
-      fontFamily = Roboto,
-      fontWeight = FontWeight.W400,
-      letterSpacing = (-0.25).sp,
-      lineHeight = 64.sp,
-      fontSize = 57.sp
+    fontFamily = AppAmiriFont,
+    fontWeight = FontWeight.Bold,
+    letterSpacing = 0.sp,
+    lineHeight = 48.sp,
+    fontSize = 40.sp
   ),
   displayMedium = TextStyle(
-      fontFamily = Roboto,
-      fontWeight = FontWeight.W400,
-      letterSpacing = 0.sp,
-      lineHeight = 52.sp,
-      fontSize = 45.sp
+    fontFamily = AppAmiriFont,
+    fontWeight = FontWeight.Bold,
+    letterSpacing = 0.sp,
+    lineHeight = 40.sp,
+    fontSize = 32.sp
   ),
   displaySmall = TextStyle(
-      fontFamily = Roboto,
-      fontWeight = FontWeight.W400,
-      letterSpacing = 0.sp,
-      lineHeight = 44.sp,
-      fontSize = 36.sp
+    fontFamily = AppAmiriFont,
+    fontWeight = FontWeight.Bold,
+    letterSpacing = 0.sp,
+    lineHeight = 34.sp,
+    fontSize = 26.sp
   ),
   titleLarge = TextStyle(
-      fontFamily = Roboto,
-      fontWeight = FontWeight.W400,
-      letterSpacing = 0.sp,
-      lineHeight = 28.sp,
-      fontSize = 22.sp
+    fontFamily = AppAmiriFont,
+    fontWeight = FontWeight.Bold,
+    letterSpacing = 0.sp,
+    lineHeight = 24.sp,
+    fontSize = 18.sp
   ),
   titleMedium = TextStyle(
-      fontFamily = Roboto,
-      fontWeight = FontWeight.Medium,
-      letterSpacing = 0.15.sp,
-      lineHeight = 24.sp,
-      fontSize = 16.sp
+    fontFamily = AppAmiriFont,
+    fontWeight = FontWeight.Bold,
+    letterSpacing = 0.sp,
+    lineHeight = 20.sp,
+    fontSize = 14.sp
   ),
   titleSmall = TextStyle(
-      fontFamily = Roboto,
-      fontWeight = FontWeight.Medium,
-      letterSpacing = 0.1.sp,
-      lineHeight = 20.sp,
-      fontSize = 14.sp
+    fontFamily = AppAmiriFont,
+    fontWeight = FontWeight.Bold,
+    letterSpacing = 0.sp,
+    lineHeight = 18.sp,
+    fontSize = 12.5.sp
   ),
 )

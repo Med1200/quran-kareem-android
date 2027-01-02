@@ -113,7 +113,7 @@
               android:layout_height="wrap_content"
               android:layout_marginTop="-2dp"
               android:textColor="@color/toolbar_text"
-              android:textSize="10.5sp"
+              android:textSize="9.5sp"
               android:includeFontPadding="false"
               android:maxLines="1"
               android:ellipsize="end" />
@@ -171,7 +171,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:textColor="@color/toolbar_text"
-        android:textSize="13.5sp"
+        android:textSize="12sp"
         android:textStyle="bold"
         android:includeFontPadding="false"
         android:maxLines="1" />
