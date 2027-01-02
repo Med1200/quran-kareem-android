@@ -60,20 +60,16 @@ public class QuranDisplayHelper {
    * @param isDualPageVisible whether two consecutive Quran pages are visible (false for an
    *                         Arabic/translation split showing the same page on both sides)
    */
-  public static long displayMarkerPopup(Context context,
-                                        QuranInfo quranInfo,
-                                        int page,
-                                        boolean isDualPageVisible,
-                                        long lastPopupTime) {
-    if (System.currentTimeMillis() - lastPopupTime < 3000) {
-      return lastPopupTime;
-    }
+  public static String getMarkerPopupText(Context context,
+                                          QuranInfo quranInfo,
+                                          int page,
+                                          boolean isDualPageVisible) {
     int rub3 = quranInfo.getRub3FromPage(page);
     if (rub3 == -1 && isDualPageVisible) {
       rub3 = quranInfo.getRub3FromPage(page + 1);
     }
     if (rub3 == -1) {
-      return lastPopupTime;
+      return null;
     }
     int hizb = (rub3 / 4) + 1;
     StringBuilder sb = new StringBuilder();
@@ -93,8 +89,21 @@ public class QuranDisplayHelper {
       sb.append(context.getString(R.string.quran_hizb)).append(' ')
           .append(QuranUtils.getLocalizedNumber(hizb));
     }
+    return sb.toString();
+  }
 
-    String result = sb.toString();
+  public static long displayMarkerPopup(Context context,
+                                        QuranInfo quranInfo,
+                                        int page,
+                                        boolean isDualPageVisible,
+                                        long lastPopupTime) {
+    if (System.currentTimeMillis() - lastPopupTime < 3000) {
+      return lastPopupTime;
+    }
+    String result = getMarkerPopupText(context, quranInfo, page, isDualPageVisible);
+    if (result == null) {
+      return lastPopupTime;
+    }
     ToastCompat.makeText(context, result, Toast.LENGTH_SHORT).show();
     return System.currentTimeMillis();
   }

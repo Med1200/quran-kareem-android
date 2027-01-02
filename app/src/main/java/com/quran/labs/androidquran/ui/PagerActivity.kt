@@ -210,6 +210,17 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
   private lateinit var topBookmarkButton: ImageButton
   private lateinit var topNightModeButton: ImageButton
   private lateinit var ayahActionSheet: AyahActionSheetView
+  private lateinit var markerPopupPill: View
+  private lateinit var markerPopupText: TextView
+  private val hideMarkerPopupRunnable = Runnable {
+    if (::markerPopupPill.isInitialized) {
+      markerPopupPill.animate()
+        .alpha(0f)
+        .setDuration(240L)
+        .withEndAction { markerPopupPill.visibility = View.GONE }
+        .start()
+    }
+  }
 
   private var requestPermissionLauncher: ActivityResultLauncher<String>? = null
 
@@ -482,6 +493,20 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
     topBookmarkButton = findViewById(R.id.btn_top_bookmark)
     topNightModeButton = findViewById(R.id.btn_top_night_mode)
     ayahActionSheet = findViewById(R.id.ayah_action_sheet)
+    markerPopupPill = findViewById(R.id.marker_popup_pill)
+    markerPopupText = findViewById(R.id.marker_popup_text)
+    val baseMarkerBottomMargin =
+      (markerPopupPill.layoutParams as? FrameLayout.LayoutParams)?.bottomMargin ?: 0
+    ViewCompat.setOnApplyWindowInsetsListener(markerPopupPill) { view, windowInsets ->
+      val insets = windowInsets.getInsetsIgnoringVisibility(
+        WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.displayCutout()
+      )
+      (view.layoutParams as? FrameLayout.LayoutParams)?.let { lp ->
+        lp.bottomMargin = baseMarkerBottomMargin + insets.bottom
+        view.layoutParams = lp
+      }
+      windowInsets
+    }
 
     updateTopNightModeIcon()
 
@@ -591,9 +616,15 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
         val page = quranInfo.getPageFromPosition(position, isDualPageVisible)
 
         if (quranSettings.shouldDisplayMarkerPopup()) {
-          lastPopupTime = QuranDisplayHelper.displayMarkerPopup(
-            this@PagerActivity, quranInfo, page, isDualPageVisible, lastPopupTime
-          )
+          if (System.currentTimeMillis() - lastPopupTime >= 3000) {
+            val popupText = QuranDisplayHelper.getMarkerPopupText(
+              this@PagerActivity, quranInfo, page, isDualPageVisible
+            )
+            if (popupText != null) {
+              lastPopupTime = System.currentTimeMillis()
+              showMarkerPopupPill(popupText)
+            }
+          }
         }
 
         if (!showingTranslation) {
@@ -1481,6 +1512,23 @@ class PagerActivity : AppCompatActivity(), AudioBarListener, OnBookmarkTagsUpdat
       topPageMetadata.typeface = com.quran.labs.androidquran.ui.util.TypefaceManager.getOrnateTypeface(this)
     }
     topPageMetadata.text = baseMeta + ayahSuffix
+  }
+
+  private fun showMarkerPopupPill(text: String) {
+    if (!::markerPopupPill.isInitialized) return
+    handler.removeCallbacks(hideMarkerPopupRunnable)
+    markerPopupPill.animate().cancel()
+    if (QuranUtils.isRtl()) {
+      markerPopupText.typeface = com.quran.labs.androidquran.ui.util.TypefaceManager.getOrnateTypeface(this)
+    }
+    markerPopupText.text = text
+    markerPopupPill.alpha = 0f
+    markerPopupPill.visibility = View.VISIBLE
+    markerPopupPill.animate()
+      .alpha(1f)
+      .setDuration(180L)
+      .start()
+    handler.postDelayed(hideMarkerPopupRunnable, 2200L)
   }
 
   private fun updateActionBarTitle(page: Int) {
