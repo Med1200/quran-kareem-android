@@ -288,7 +288,7 @@ private fun FloatingModeOptionRow(
         Text(
           text = title,
           color = titleColor,
-          fontSize = 13.5.sp,
+          fontSize = 12.sp,
           fontWeight = FontWeight.Bold,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis
@@ -296,7 +296,7 @@ private fun FloatingModeOptionRow(
         Text(
           text = subtitle,
           color = subtitleColor,
-          fontSize = 11.sp,
+          fontSize = 10.sp,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis
         )
@@ -348,7 +348,7 @@ private fun VoiceRecitationStatusPill(
         Text(
           text = statusText,
           color = textColor,
-          fontSize = 12.5.sp,
+          fontSize = 11.5.sp,
           fontWeight = FontWeight.SemiBold,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis

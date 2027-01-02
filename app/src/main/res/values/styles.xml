@@ -2,7 +2,7 @@
 <resources>
 
   <style name="TitleText">
-    <item name="android:textSize">17sp</item>
+    <item name="android:textSize">14.5sp</item>
     <item name="android:textStyle">bold</item>
     <item name="android:textColor">@color/title_color</item>
     <item name="android:lines">1</item>
@@ -21,7 +21,9 @@
 
   <style name="ToolbarTitleText" parent="TextAppearance.Widget.AppCompat.Toolbar.Title">
     <item name="android:textStyle">bold</item>
-    <item name="android:textSize">20sp</item>
+    <item name="android:textSize">16.5sp</item>
+    <item name="android:fontFamily">@font/app_amiri</item>
+    <item name="fontFamily">@font/app_amiri</item>
   </style>
 
   <style name="ToolbarSubtitleText" parent="TextAppearance.Widget.AppCompat.Toolbar.Subtitle" />
@@ -33,11 +35,13 @@
   <style name="QuranDialogTheme" parent="Theme.AppCompat.DayNight.Dialog.Alert">
     <item name="colorAccent">?attr/quranAccent</item>
     <item name="android:backgroundDimAmount">0.35</item>
+    <item name="android:fontFamily">@font/app_amiri</item>
+    <item name="fontFamily">@font/app_amiri</item>
   </style>
 
   <style name="TranslationText">
     <item name="android:textColor">@color/text_primary</item>
-    <item name="android:textSize">15sp</item>
+    <item name="android:textSize">14sp</item>
   </style>
 
   <style name="TranslationText.Highlighted">
@@ -55,28 +59,28 @@
 
   <style name="PageTypeTitle">
     <item name="android:textColor">@color/title_color</item>
-    <item name="android:textSize">18sp</item>
+    <item name="android:textSize">15sp</item>
     <item name="android:textStyle">bold</item>
   </style>
 
   <style name="PageTypeDescription">
     <item name="android:textColor">@color/sura_details_color</item>
-    <item name="android:textSize">14sp</item>
+    <item name="android:textSize">12sp</item>
   </style>
 
   <style name="SearchResult">
     <item name="android:textColor">@color/text_primary</item>
-    <item name="android:textSize">16sp</item>
+    <item name="android:textSize">13.5sp</item>
   </style>
 
   <style name="SearchResult.Location">
     <item name="android:textColor">@color/text_hint_color</item>
-    <item name="android:textSize">14sp</item>
+    <item name="android:textSize">11.5sp</item>
   </style>
 
   <style name="PanelLabel">
     <item name="android:textColor">@color/panel_label</item>
-    <item name="android:textSize">16sp</item>
+    <item name="android:textSize">13.5sp</item>
   </style>
 
   <style name="SherlockDropDownItem">
@@ -88,7 +92,7 @@
 
   <style name="SherlockDropDownItemText">
     <item name="android:textColor">@color/sherlock_primary_text_disable</item>
-    <item name="android:textSize">16sp</item>
+    <item name="android:textSize">13.5sp</item>
     <item name="android:textStyle">normal</item>
   </style>
 
@@ -100,13 +104,14 @@
 
   <style name="SherlockSpinnerItemText">
     <item name="android:textColor">@color/sherlock_primary_text</item>
-    <item name="android:textSize">16sp</item>
+    <item name="android:textSize">13.5sp</item>
     <item name="android:textStyle">normal</item>
   </style>
 
   <style name="ToastText">
-    <item name="android:textSize">14sp</item>
+    <item name="android:textSize">12.5sp</item>
     <item name="android:textStyle">normal</item>
-    <item name="fontFamily">sans-serif</item>
+    <item name="android:fontFamily">@font/app_amiri</item>
+    <item name="fontFamily">@font/app_amiri</item>
   </style>
 </resources>

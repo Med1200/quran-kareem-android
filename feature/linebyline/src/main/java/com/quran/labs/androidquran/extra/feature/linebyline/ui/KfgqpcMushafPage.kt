@@ -251,8 +251,8 @@ fun KfgqpcMushafPage(
           color = headerFooterColor,
           leftFontFamily = ornateBoldFont,
           rightFontFamily = if (useCalligraphy) suraTitleFont else ornateBoldFont,
-          leftFontScale = 1.15f,
-          rightFontScale = if (useCalligraphy) 1.55f else 1.15f,
+          leftFontScale = 0.90f,
+          rightFontScale = if (useCalligraphy) 1.55f else 0.95f,
           modifier = Modifier.padding(horizontal = 14.dp, vertical = 2.dp)
         )
       }
@@ -598,8 +598,8 @@ fun KfgqpcMushafPage(
           color = headerFooterColor,
           leftFontFamily = ornateBoldFont,
           rightFontFamily = ornateBoldFont,
-          leftFontScale = 1.15f,
-          rightFontScale = 1.15f,
+          leftFontScale = 0.95f,
+          rightFontScale = 0.95f,
           modifier = Modifier.padding(horizontal = 14.dp, vertical = 2.dp)
         )
       }
