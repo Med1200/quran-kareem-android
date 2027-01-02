@@ -160,10 +160,12 @@ class QuranActivity : AppCompatActivity(),
         if (child is TextView) {
           if (child.text == "القرآن الكريم") {
             child.typeface = ornateBold
-            child.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 22f)
+            child.includeFontPadding = false
+            child.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 19f)
           } else if (child.text == "فهرس السور والأجزاء") {
             child.typeface = ornateReg
-            child.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15.5f)
+            child.includeFontPadding = false
+            child.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12.5f)
           }
         }
       }
@@ -232,11 +234,13 @@ class QuranActivity : AppCompatActivity(),
             heading.text = if (isArabicRtl) "قرأت مؤخرًا" else getString(R.string.recent_pages)
             if (isArabicRtl) {
               heading.typeface = ornateBold
-              heading.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16.5f)
+              heading.includeFontPadding = false
+              heading.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13f)
             }
             badge.text = "${QuranUtils.getLocalizedNumber(suraNum)}:${QuranUtils.getLocalizedNumber(ayahNum)}"
             if (isArabicRtl) {
               badge.typeface = ornateBold
+              badge.includeFontPadding = false
             }
             if (!com.quran.labs.androidquran.ui.util.SuraCalligraphyUtil.applyCompact(suraTv, suraNum, 22f)) {
               com.quran.labs.androidquran.ui.util.SuraCalligraphyUtil.resetLineSpacing(suraTv)
@@ -244,7 +248,8 @@ class QuranActivity : AppCompatActivity(),
             }
             pageTv.text = if (isArabicRtl) {
               pageTv.typeface = ornateReg
-              pageTv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13.5f)
+              pageTv.includeFontPadding = false
+              pageTv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11.5f)
               "صفحة ${QuranUtils.getLocalizedNumber(latestPage)} • الجزء ${QuranUtils.getLocalizedNumber(juzNum)}"
             } else {
               quranDisplayData.getPageSubtitle(this, latestPage)

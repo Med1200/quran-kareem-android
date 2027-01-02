@@ -159,10 +159,11 @@ class QuranListAdapter(
           )
           if (isRtl) {
             metadata.setTypeface(ornateTf, android.graphics.Typeface.NORMAL)
-            metadata.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13.5f)
+            metadata.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11.5f)
+            metadata.includeFontPadding = false
           } else {
             metadata.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.NORMAL)
-            metadata.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12f)
+            metadata.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11.5f)
           }
           image.background = null
           image.setPadding(0, 0, 0, 0)
@@ -176,6 +177,7 @@ class QuranListAdapter(
           pageNumber.setTextColor(ContextCompat.getColor(context, R.color.title_color))
           if (isRtl) {
             pageNumber.setTypeface(ornateBoldTf, android.graphics.Typeface.NORMAL)
+            pageNumber.includeFontPadding = false
           }
         }
         item.imageResource == null -> {
@@ -184,10 +186,11 @@ class QuranListAdapter(
           if (isRtl) {
             number.setTypeface(ornateBoldTf, android.graphics.Typeface.NORMAL)
             metadata.setTypeface(ornateTf, android.graphics.Typeface.NORMAL)
-            metadata.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13.5f)
+            metadata.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11.5f)
+            metadata.includeFontPadding = false
           } else {
             metadata.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.NORMAL)
-            metadata.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12f)
+            metadata.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11.5f)
           }
           val baseMeta = item.metadata?.replace(" - ", " • ") ?: ""
           if (item.page > 0 && baseMeta.isNotEmpty()) {
@@ -202,7 +205,7 @@ class QuranListAdapter(
           } else {
             com.quran.labs.androidquran.ui.util.SuraCalligraphyUtil.resetLineSpacing(title)
             title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD, android.graphics.Typeface.BOLD)
-            title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15.5f)
+            title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14f)
             title.includeFontPadding = false
           }
         }
@@ -210,23 +213,25 @@ class QuranListAdapter(
           // Bookmarks & Recent Pages: match Quran Index card formatting
           if (isRtl) {
             metadata.setTypeface(ornateTf, android.graphics.Typeface.NORMAL)
-            metadata.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13.5f)
+            metadata.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11.5f)
+            metadata.includeFontPadding = false
             pageNumber.setTypeface(ornateBoldTf, android.graphics.Typeface.NORMAL)
+            pageNumber.includeFontPadding = false
           } else {
             metadata.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.NORMAL)
-            metadata.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12f)
+            metadata.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11.5f)
           }
           if (!item.isAyahBookmark && com.quran.labs.androidquran.ui.util.SuraCalligraphyUtil.applyCompact(title, item.sura, 22.5f)) {
             // Compact calligraphy applied
           } else if (isRtl) {
             com.quran.labs.androidquran.ui.util.SuraCalligraphyUtil.resetLineSpacing(title)
             title.setTypeface(uthmaniTf, android.graphics.Typeface.NORMAL)
-            title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 18.5f)
+            title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15.5f)
             title.includeFontPadding = false
           } else {
             com.quran.labs.androidquran.ui.util.SuraCalligraphyUtil.resetLineSpacing(title)
             title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD, android.graphics.Typeface.BOLD)
-            title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15.5f)
+            title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14f)
             title.includeFontPadding = false
           }
 
@@ -290,11 +295,15 @@ class QuranListAdapter(
       if (QuranUtils.isRtl()) {
         val ornateBoldTf = com.quran.labs.androidquran.ui.util.TypefaceManager.getOrnateBoldTypeface(context)
         holder.title.setTypeface(ornateBoldTf, android.graphics.Typeface.NORMAL)
-        holder.title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 18.5f)
+        holder.title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13.5f)
+        holder.title.includeFontPadding = false
         holder.pageNumber.setTypeface(ornateBoldTf, android.graphics.Typeface.NORMAL)
+        holder.pageNumber.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11f)
+        holder.pageNumber.includeFontPadding = false
       } else {
         holder.title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD, android.graphics.Typeface.BOLD)
-        holder.title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15f)
+        holder.title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13f)
+        holder.title.includeFontPadding = false
       }
     }
     if (item.page == 0) {

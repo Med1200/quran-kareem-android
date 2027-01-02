@@ -183,8 +183,9 @@ public class SlidingTabLayout extends HorizontalScrollView {
   protected TextView createDefaultTabView(Context context) {
     TextView textView = new TextView(context);
     textView.setGravity(Gravity.CENTER);
-    textView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
+    textView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
     textView.setTypeface(Typeface.DEFAULT_BOLD);
+    textView.setIncludeFontPadding(false);
     textView.setSingleLine();
     textView.setTextColor(mUnselectedTabColor);
     textView.setBackgroundResource(android.R.color.transparent);
@@ -192,7 +193,7 @@ public class SlidingTabLayout extends HorizontalScrollView {
 
     final float density = getResources().getDisplayMetrics().density;
     int hPad = (int) (10 * density);
-    int vPad = (int) (10 * density);
+    int vPad = (int) (5.5f * density);
     textView.setPadding(hPad, vPad, hPad, vPad);
 
     return textView;
@@ -204,6 +205,7 @@ public class SlidingTabLayout extends HorizontalScrollView {
 
     final DisplayMetrics metrics = getResources().getDisplayMetrics();
     final int marginPx = (int) (2 * metrics.density);
+    final int vMarginPx = (int) (1 * metrics.density);
     final int sidePadPx = (int) (40 * metrics.density);
     final int tabs = adapter.getCount();
     final int availableWidth = Math.max(metrics.widthPixels - sidePadPx - (tabs * 2 * marginPx), tabs * 80);
@@ -234,7 +236,7 @@ public class SlidingTabLayout extends HorizontalScrollView {
 
       final LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
           targetWidth, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-      params.setMargins(marginPx, marginPx, marginPx, marginPx);
+      params.setMargins(marginPx, vMarginPx, marginPx, vMarginPx);
       mTabStrip.addView(tabView, params);
     }
   }
